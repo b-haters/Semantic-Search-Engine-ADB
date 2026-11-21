@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Index vs Exact</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #edf0f4;
+    --panel: #ffffff;
+    --ink: #141b26;
+    --muted: #5a6474;
+    --rule: #d5dbe3;
+    --index: #2b59c3;      /* our index */
+    --exact: #0e8a6b;      /* exact answer */
+    --miss: #b4531f;       /* not matched */
+    --index-soft: #e6ecfa;
+    --exact-soft: #e2f3ee;
+    --miss-soft: #f8ebe3;
+    --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+    --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", Consolas, "Cascadia Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--body); font-size: 16px; line-height: 1.45;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 24px 56px; }
+
+  /* header */
+  .eyebrow { font-family: var(--mono); font-size: 12.5px; color: var(--muted); letter-spacing: .02em; }
+  h1 {
+    font-family: var(--display); font-weight: 800; font-size: clamp(30px, 4.4vw, 48px);
+    line-height: 1.02; letter-spacing: -0.02em; margin: 6px 0 10px;
+  }
+  h1 .i { color: var(--index); }
+  h1 .e { color: var(--exact); }
+  .lede { max-width: 700px; color: var(--muted); margin: 0 0 14px; }
+  .status { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+  .status span::before { content: "○ "; }
+  .status span.ok::before { content: "● "; color: var(--exact); }
+
+  /* query bar */
+  form.query {
+    margin: 22px 0 18px; background: var(--panel); border: 1px solid var(--rule); border-radius: 12px;
+    padding: 14px; display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: end;
+  }
+  label.f { display: block; font-size: 13px; color: var(--muted); margin: 0 0 4px; }
+  input[type=text], select {
+    width: 100%; font: inherit; font-size: 18px; color: var(--ink); background: #fff;
+    border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px;
+  }
+  select { font-family: var(--mono); font-size: 14px; padding: 12px 10px; }
+  .actions { display: flex; gap: 8px; }
+  button {
+    font: inherit; font-weight: 700; border-radius: 8px; padding: 11px 18px; cursor: pointer;
+    border: 1px solid var(--ink); background: var(--ink); color: #fff; white-space: nowrap;
+  }
+  button.ghost { background: transparent; color: var(--ink); border-color: var(--rule); font-weight: 400; }
+  button:disabled { opacity: .55; cursor: progress; }
+  :focus-visible { outline: 3px solid var(--index); outline-offset: 2px; }
+  .hint { grid-column: 1 / -1; font-size: 13px; color: var(--muted); margin: 0; }
+
+  /* metrics */
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 18px; }
+  .m { background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; padding: 12px 14px; min-height: 92px; }
+  .m .k { font-size: 13px; color: var(--muted); }
+  .m .v { font-family: var(--display); font-weight: 600; font-size: 28px; line-height: 1.15; margin-top: 2px; }
+  .m .d { font-family: var(--mono); font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+
+  /* comparison */
+  .compare { position: relative; display: grid; grid-template-columns: 1fr 96px 1fr; align-items: start; }
+  .col h2 {
+    font-family: var(--display); font-weight: 600; font-size: 19px; margin: 0 0 2px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .col h2::before { content: ""; width: 12px; height: 12px; border-radius: 3px; background: var(--c); }
+  .col.index { --c: var(--index); --soft: var(--index-soft); }
+  .col.exact { --c: var(--exact); --soft: var(--exact-soft); }
+  .col .sub { font-family: var(--mono); font-size: 12px; color: var(--muted); margin: 0 0 10px; min-height: 18px; }
+  ol.res { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  ol.res li {
+    background: var(--panel); border: 1px solid var(--rule); border-radius: 10px;
+    padding: 9px 12px 9px 44px; position: relative; min-height: 64px;
+    transition: border-color .12s, box-shadow .12s;
+  }
+  ol.res li .r {
+    position: absolute; left: 12px; top: 10px; font-family: var(--mono); font-weight: 500;
+    font-size: 13px; color: var(--c);
+  }
+  ol.res li .t { font-size: 15.5px; overflow-wrap: anywhere; }
+  ol.res li .meta { font-family: var(--mono); font-size: 11.5px; color: var(--muted); margin-top: 3px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+  .tag { border-radius: 999px; padding: 0 8px; font-size: 11px; line-height: 18px; }
+  .tag.hit { background: var(--soft); color: var(--c); }
+  .tag.miss { background: var(--miss-soft); color: var(--miss); }
+  ol.res li.missrow { border-left: 3px solid var(--miss); padding-left: 42px; }
+  ol.res li.hl { border-color: var(--c); box-shadow: 0 0 0 2px var(--soft); }
+  ol.res li.skel { background: linear-gradient(90deg, #fff 0%, #f3f5f8 50%, #fff 100%); background-size: 200% 100%; animation: sh 1.2s infinite linear; }
+  @keyframes sh { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+  .empty { grid-column: 1 / -1; background: var(--panel); border: 1px dashed var(--rule); border-radius: 12px; padding: 26px; color: var(--muted); }
+  .error { color: var(--miss); background: var(--miss-soft); border-radius: 10px; padding: 10px 12px; margin: 0 0 14px; }
+
+  svg.ladder { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+  svg.ladder path { fill: none; stroke: var(--muted); stroke-opacity: .45; stroke-width: 1.5; transition: stroke .12s, stroke-opacity .12s; }
+  svg.ladder path.same { stroke: var(--exact); stroke-opacity: .7; }
+  svg.ladder path.hl { stroke: var(--ink); stroke-opacity: 1; stroke-width: 2.5; }
+  .ladder-key { grid-column: 2; text-align: center; font-family: var(--mono); font-size: 10.5px; color: var(--muted); padding-top: 6px; line-height: 1.3; }
+
+  @media (max-width: 860px) {
+    form.query { grid-template-columns: 1fr; }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+    .compare { grid-template-columns: 1fr; gap: 22px; }
+    svg.ladder, .ladder-key { display: none; }
+  }
+  @media (max-width: 480px) {
+    .wrap { padding: 20px 16px 40px; }
+    .metrics { grid-template-columns: 1fr; }
+    .actions { flex-direction: column; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">ADB 2026 · semantic search over <span id="rows">20,000,000</span> subtitle lines</div>
+    <h1>What our <span class="i">index</span> finds vs the <span class="e">exact</span> answer</h1>
+    <p class="lede">Type any sentence. The left column is the top 10 returned by our on-disk graph index (the submitted
+      <code>vec_db.py</code>). The right column is the true top 10 by cosine similarity over every row. The lines in between
+      show where each of the index's results ranks in the exact list.</p>
+    <div class="status" aria-live="polite">
+      <span id="st-model">embedding model: loading</span>
+      <span id="st-texts">sentences: loading</span>
+      <span id="st-exact">exact search: waiting</span>
+    </div>
+  </header>
+
+  <form class="query" id="form">
+    <div>
+      <label class="f" for="q">Sentence</label>
+      <input type="text" id="q" autocomplete="off" placeholder="e.g. I can't believe you did that" required>
+    </div>
+    <div>
+      <label class="f" for="ef">Search width (ef)</label>
+      <select id="ef"></select>
+    </div>
+    <div class="actions">
+      <button type="submit" id="go">Search</button>
+      <button type="button" class="ghost" id="ex">Use a test sentence</button>
+    </div>
+    <p class="hint">A larger ef examines more of the graph: higher recall, higher cost. The 7 values are the ones we submit;
+      the label shows the recall target each one is meant to reach.</p>
+  </form>
+
+  <div id="err"></div>
+
+  <section class="metrics" aria-label="Summary">
+    <div class="m"><div class="k">Recall@10</div><div class="v" id="m-recall">–</div><div class="d" id="m-recall-d">share of the exact top 10 the index found</div></div>
+    <div class="m"><div class="k">Cost of the index query</div><div class="v" id="m-cost">–</div><div class="d" id="m-cost-d">bytes_read + 100·dist_bytes/256</div></div>
+    <div class="m"><div class="k">Cheaper than brute force</div><div class="v" id="m-speed">–</div><div class="d">brute force costs 7.12·10⁹ per query</div></div>
+    <div class="m"><div class="k">Time</div><div class="v" id="m-time">–</div><div class="d" id="m-time-d">index query · exact search</div></div>
+  </section>
+
+  <section class="compare" id="compare">
+    <div class="empty" id="empty">Results appear here. Type a line of dialogue above, or use one of our test sentences.</div>
+  </section>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const TARGETS = {480: "0.75", 640: "0.80", 960: "0.85", 1920: "0.90", 3584: "0.95", 8192: "0.98", 16384: "0.99"};
+let run = 0;
+let state = {index: null, exact: null};
+
+function fmtCost(c) {
+  const e = Math.floor(Math.log10(c));
+  return (c / 10 ** e).toFixed(2) + "·10" + String(e).replace(/\d/g, d => "⁰¹²³⁴⁵⁶⁷⁸⁹"[d]);
+}
+const n0 = (x) => Math.round(x).toLocaleString("en-US");
+
+// ---- status ----
+async function pollStatus() {
+  try {
+    const r = await (await fetch("/api/status")).json();
+    $("rows").textContent = n0(r.rows);
+    if (!$("ef").options.length) {
+      for (const k of r.knobs) {
+        const o = new Option(`${k}  (target ${TARGETS[k] || "–"})`, k);
+        $("ef").add(o);
+      }
+      $("ef").value = 3584;
+      const params = new URLSearchParams(location.search);      // ?q=...&ef=... reopens a search
+      if (params.get("q")) {
+        $("q").value = params.get("q");
+        if (params.get("ef") && [...$("ef").options].some(o => o.value === params.get("ef"))) $("ef").value = params.get("ef");
+        search();
+      }
+    }
+    const set = (id, label, v) => {
+      const el = $(id);
+      el.textContent = `${label}: ${v}`;
+      el.classList.toggle("ok", v.startsWith("ready"));
+    };
+    set("st-model", "embedding model", r.status.model);
+    set("st-texts", "sentences", r.status.texts);
+    set("st-exact", "exact search", r.status.exact);
+    const done = Object.values(r.status).every(v => v.startsWith("ready"));
+    if (!done) setTimeout(pollStatus, 1000);
+  } catch (e) { setTimeout(pollStatus, 2000); }
+}
+
+// ---- rendering ----
+function column(kind, title) {
+  const col = document.createElement("div");
+  col.className = `col ${kind}`;
+  col.innerHTML = `<h2></h2><p class="sub"></p><ol class="res"></ol>`;
+  col.querySelector("h2").textContent = title;
+  const ol = col.querySelector("ol");
+  for (let i = 0; i < 10; i++) {
+    const li = document.createElement("li");
+    li.className = "skel";
+    ol.appendChild(li);
+  }
+  return col;
+}
+
+function layout() {
+  const c = $("compare");
+  c.innerHTML = "";
+  c.appendChild(column("index", "Our index"));
+  const key = document.createElement("div");
+  key.className = "ladder-key";
+  key.innerHTML = "rank in<br>exact list";
+  c.appendChild(key);
+  c.appendChild(column("exact", "Exact top 10"));
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "ladder");
+  svg.setAttribute("aria-hidden", "true");
+  c.appendChild(svg);
+}
+
+function fill(kind, data) {
+  const col = document.querySelector(`.col.${kind}`);
+  if (!col) return;
+  col.querySelector(".sub").textContent = kind === "index"
+    ? `ef ${data.ef} · ${n0(data.bytes_read)} bytes read · ${n0(data.dist_bytes)} dist bytes`
+    : `all ${$("rows").textContent} rows · ${data.mode === "GPU" ? "GPU scan" : "CPU scan"} + exact re-score`;
+  const ol = col.querySelector("ol");
+  ol.innerHTML = "";
+  data.results.forEach((r, i) => {
+    const li = document.createElement("li");
+    li.dataset.id = r.id;
+    li.innerHTML = `<span class="r"></span><div class="t"></div><div class="meta"><span class="cos"></span><span class="rid"></span></div>`;
+    li.querySelector(".r").textContent = String(i + 1).padStart(2, "0");
+    li.querySelector(".t").textContent = r.text || "(empty line)";
+    li.querySelector(".cos").textContent = `cos ${r.score.toFixed(4)}`;
+    li.querySelector(".rid").textContent = `row ${n0(r.id)}`;
+    li.addEventListener("mouseenter", () => highlight(r.id, true));
+    li.addEventListener("mouseleave", () => highlight(r.id, false));
+    ol.appendChild(li);
+  });
+}
+
+function compareBoth() {
+  const {index, exact} = state;
+  if (!index || !exact) return;
+  const exRank = new Map(exact.results.map((r, i) => [r.id, i]));
+  const ixRank = new Map(index.results.map((r, i) => [r.id, i]));
+  let hits = 0;
+  document.querySelectorAll(".col.index li").forEach(li => {
+    const id = +li.dataset.id, j = exRank.get(id);
+    const tag = document.createElement("span");
+    if (j !== undefined) { hits++; tag.className = "tag hit"; tag.textContent = `exact #${j + 1}`; }
+    else { tag.className = "tag miss"; tag.textContent = "not in exact top 10"; li.classList.add("missrow"); }
+    li.querySelector(".meta").prepend(tag);
+  });
+  document.querySelectorAll(".col.exact li").forEach(li => {
+    const id = +li.dataset.id, i = ixRank.get(id);
+    const tag = document.createElement("span");
+    if (i !== undefined) { tag.className = "tag hit"; tag.textContent = `index #${i + 1}`; }
+    else { tag.className = "tag miss"; tag.textContent = "missed by the index"; li.classList.add("missrow"); }
+    li.querySelector(".meta").prepend(tag);
+  });
+  $("m-recall").textContent = `${hits} / 10`;
+  $("m-recall-d").textContent = hits === 10 ? "the index found every exact result"
+    : `${10 - hits} exact result${10 - hits > 1 ? "s" : ""} missed`;
+  drawLadder();
+}
+
+function drawLadder() {
+  const svg = document.querySelector("svg.ladder");
+  if (!svg || !state.index || !state.exact) return;
+  const box = $("compare").getBoundingClientRect();
+  svg.innerHTML = "";
+  const right = new Map();
+  document.querySelectorAll(".col.exact li").forEach(li => right.set(+li.dataset.id, li.getBoundingClientRect()));
+  document.querySelectorAll(".col.index li").forEach((li, i) => {
+    const id = +li.dataset.id, b = right.get(id);
+    if (!b) return;
+    const a = li.getBoundingClientRect();
+    const x1 = a.right - box.left, y1 = a.top + a.height / 2 - box.top;
+    const x2 = b.left - box.left, y2 = b.top + b.height / 2 - box.top;
+    const mx = (x1 + x2) / 2;
+    const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    p.setAttribute("d", `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`);
+    p.dataset.id = id;
+    const j = state.exact.results.findIndex(r => r.id === id);
+    if (j === i) p.classList.add("same");
+    svg.appendChild(p);
+  });
+}
+
+function highlight(id, on) {
+  document.querySelectorAll(`li[data-id="${id}"]`).forEach(li => li.classList.toggle("hl", on));
+  document.querySelectorAll(`svg.ladder path[data-id="${id}"]`).forEach(p => p.classList.toggle("hl", on));
+}
+
+function showError(msg) {
+  $("err").innerHTML = "";
+  if (!msg) return;
+  const p = document.createElement("p");
+  p.className = "error";
+  p.textContent = msg;
+  $("err").appendChild(p);
+}
+
+async function post(path, body) {
+  const res = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || `request failed (${res.status})`);
+  return data;
+}
+
+async function search(ev) {
+  if (ev) ev.preventDefault();
+  const sentence = $("q").value.trim();
+  if (!sentence) { showError("Type a sentence first."); return; }
+  const ef = +$("ef").value || 3584;
+  const my = ++run;
+  state = {index: null, exact: null};
+  history.replaceState(null, "", `?q=${encodeURIComponent(sentence)}&ef=${ef}`);
+  showError("");
+  layout();
+  ["m-recall", "m-cost", "m-speed", "m-time"].forEach(id => $(id).textContent = "…");
+  $("m-recall-d").textContent = "share of the exact top 10 the index found";
+  $("go").disabled = true;
+  const times = {index: null, exact: null};
+  const setTime = () => {
+    const f = (t) => t == null ? "…" : t < 1000 ? `${Math.round(t)} ms` : `${(t / 1000).toFixed(1)} s`;
+    $("m-time").textContent = `${f(times.index)} · ${f(times.exact)}`;
+  };
+  const pIndex = post("/api/index", {sentence, ef}).then(d => {
+    if (my !== run) return;
+    state.index = d; times.index = d.ms; setTime();
+    fill("index", d);
+    $("m-cost").textContent = fmtCost(d.cost);
+    $("m-cost-d").textContent = `${n0(d.bytes_read)} B read + 100·${n0(d.dist_bytes)}/256`;
+    $("m-speed").textContent = `${n0(d.speedup)}×`;
+    compareBoth();
+  });
+  const pExact = post("/api/exact", {sentence}).then(d => {
+    if (my !== run) return;
+    state.exact = d; times.exact = d.ms; setTime();
+    fill("exact", d);
+    compareBoth();
+  });
+  try { await Promise.all([pIndex, pExact]); }
+  catch (e) { if (my === run) showError(e.message); }
+  finally { if (my === run) $("go").disabled = false; }
+}
+
+$("form").addEventListener("submit", search);
+$("ex").addEventListener("click", async () => {
+  const d = await (await fetch("/api/example")).json();
+  $("q").value = d.sentence;
+  search();
+});
+window.addEventListener("resize", drawLadder);
+pollStatus();
+</script>
+</body>
+</html>
