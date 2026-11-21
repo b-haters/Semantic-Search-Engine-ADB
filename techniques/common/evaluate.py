@@ -201,7 +201,13 @@ def main():
         s, per = score(points)
         print(f"best 7-target score = {s:.3f}  " +
               "  ".join(f"{t['target']}:{t['v']:.1f}" for t in per))
-        res = dict(info, queries=qset, n_queries=len(Q), points=points, score=s, per_target=per)
+        # whole-process peak memory (Windows: peak working set) -- includes the Python
+        # interpreter and NumPy; without --build it is the retrieval peak
+        mi = psutil.Process().memory_info()
+        peak_rss = getattr(mi, "peak_wset", mi.rss) / 2**20
+        print(f"process peak memory so far = {peak_rss:.0f} MB")
+        res = dict(info, queries=qset, n_queries=len(Q), points=points, score=s, per_target=per,
+                   process_peak_rss_mb=peak_rss)
         with open(os.path.join(out_dir, f"{db_tag}_{qset}{suffix}.json"), "w") as f:
             json.dump(res, f, indent=1)
 

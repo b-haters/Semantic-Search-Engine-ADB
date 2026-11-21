@@ -43,6 +43,15 @@ Build: 110 min, 5.2 GB peak (traced), index 9.2 GB. Best 7-target score over all
 
 Recall flattens out at about 0.991–0.996: past ef ≈ 12k, searching wider barely helps. So 0.99 is reached with very little margin on seed 1234.
 
+## Full 20M database, D0 = 32 (submitted version)
+Built with `--param D0=32`: 106 min, 5.2 GB peak (traced), index 13.0 GB. Best sweep score 63.16 / 62.53; slowest query 0.5 s.
+
+With the 7 submitted knob values (480, 640, 960, 1920, 3584, 8192, 16384) the score is 63.40 (seed 1234) / 62.81 (seed 777). D0 = 24 with its own best 7 values scores 62.96 / 62.20.
+
+**D0 = 32 was submitted** because its recall at the 0.99 point has a larger margin (0.9938 vs 0.9916 on the worse set). Missing 0.99 would cost about 4 points, against the 0.5-point gain of D0 = 24.
+
+The submission file is the self-contained root `vec_db.py`. It builds byte-identical index files and returns identical results and counters.
+
 ## Experiments
 **Original vs improved, 5M subset** (score = best 7-target score, seeds 1234 / 777):
 

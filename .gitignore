@@ -233,3 +233,4 @@ truth_*.npy
 *.npy
 *_index/
 techniques/*/results_*_log.txt
+UI/cache/

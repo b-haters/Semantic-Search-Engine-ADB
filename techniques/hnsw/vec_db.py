@@ -13,10 +13,10 @@ neighbours' PQ codes, so one hop is ONE small read plus D cheap PQ comparisons
   codebook.bin plain PQ codebooks (M x 256 x 64/M float32)
   meta.bin     int32 [M, D0, D1, number of graph layers]
 
-BUILD (honest note): real HNSW inserts points one at a time, which would take
-days in Python. Each layer's graph is instead built in vectorised batches, with
-a float16 copy of the vectors in RAM and the big edge arrays memory-mapped on disk
-(so 20M rows fit in a 16 GB machine):
+BUILD: real HNSW inserts points one at a time, which would take
+days in Python. Each layer's graph is instead built in vectorised batches; the
+vectors are read from the database file through a memmap and the big edge arrays
+are memory-mapped temp files (so 20M rows fit in a 16 GB machine):
   1. candidate neighbours = exact k-NN of every point against the members of its
      T closest k-means clusters (done in id-range passes to bound memory),
   2. Vamana/HNSW-style diversity pruning (keep c unless an already-kept
@@ -70,8 +70,8 @@ R_MAX = 4000
 
 
 # ----------------------------------------------------------------------
-# graph construction helpers (build time only).  X is a float16 array in RAM
-# (half the memory of float32; similarities are computed in float32).
+# graph construction helpers (build time only).  X is the float32 database
+# memmap (layer 0) or the rows of an upper layer copied to RAM.
 # ----------------------------------------------------------------------
 def _f32(a):
     return np.asarray(a, dtype=np.float32)
@@ -205,7 +205,7 @@ def _reverse_and_prune(X, fwd, D, out, log, inn_path=None, chunk=1_000_000, batc
 
 
 def build_graph(X, D, tmp_dir, tag, log=None):
-    """Graph of degree D over the rows of X (float16, in RAM). Large intermediate
+    """Graph of degree D over the rows of X (float32 memmap or array). Large intermediate
     arrays live in memory-mapped files under tmp_dir. Returns a (n x D) int32 array
     (a memmap for big layers)."""
     n = len(X)
