@@ -221,3 +221,16 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+
+# our data files
+*.dat
+OpenSubtitles_en_20M_sorted.txt
+en.txt
+en.txt.gz
+test_*.txt
+truth_*.npy
+*.npy
+*_index/
+techniques/*/results_*_log.txt
+UI/cache/
