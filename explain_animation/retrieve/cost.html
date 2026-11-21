@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where the Cost Comes From</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #edf0f4; --panel: #ffffff; --ink: #141b26; --muted: #5a6474; --rule: #d5dbe3;
+    --index: #2b59c3; --exact: #0e8a6b; --miss: #b4531f;
+    --index-soft: #e6ecfa; --exact-soft: #e2f3ee; --miss-soft: #f8ebe3;
+    --read: #2b59c3; --cmp: #8fb0ee;
+    --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+    --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", Consolas, "Cascadia Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.5; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 24px 24px 56px; }
+  .eyebrow { font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+  .eyebrow a { color: var(--index); }
+  h1 { font-family: var(--display); font-weight: 800; font-size: clamp(28px, 4vw, 44px); line-height: 1.05;
+       letter-spacing: -0.02em; margin: 6px 0 6px; }
+  h1 em { font-style: normal; color: var(--index); }
+  h2 { font-family: var(--display); font-weight: 600; font-size: 22px; margin: 0 0 8px; }
+  .lede { color: var(--muted); margin: 0 0 18px; max-width: 780px; }
+  .panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 14px; padding: 18px 20px; margin-bottom: 16px; }
+  :focus-visible { outline: 3px solid var(--index); outline-offset: 2px; }
+
+  /* pickers */
+  .pick { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: flex-start; }
+  .pick .k { font-size: 12.5px; color: var(--muted); margin-bottom: 5px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button { font: inherit; font-size: 14px; border: 1px solid var(--rule); background: var(--panel); color: var(--ink);
+                  border-radius: 9px; padding: 5px 11px; cursor: pointer; text-align: left; line-height: 1.25; }
+  .chips button small { display: block; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .chips button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .chips button[aria-pressed="true"] small { color: #c8d0dc; }
+
+  /* formula + one-line equation */
+  .rule { font-family: var(--mono); font-size: 15px; background: var(--index-soft); border-radius: 9px; padding: 10px 14px; }
+  .rule b { color: var(--index); font-weight: 500; }
+  .why { color: var(--muted); font-size: 14px; margin: 8px 0 0; }
+  .oneline { font-family: var(--mono); font-size: 15px; line-height: 2; margin: 12px 0 0; word-break: break-word; }
+  .oneline .t { padding: 2px 6px; border-radius: 6px; background: #f2f4f7; white-space: nowrap; }
+  .oneline .op { color: var(--muted); padding: 0 4px; }
+  .oneline .tot { background: var(--ink); color: #fff; padding: 2px 8px; border-radius: 6px; white-space: nowrap; }
+
+  /* the ledger: one row per part */
+  .ledger { border-top: 1px solid var(--rule); }
+  .row { display: grid; grid-template-columns: 34px minmax(0, 1fr) 150px; gap: 4px 14px; padding: 14px 0;
+         border-bottom: 1px solid var(--rule); }
+  .row .sign { font-family: var(--display); font-weight: 800; font-size: 26px; color: var(--muted); line-height: 1.1; text-align: center; }
+  .row h3 { font-family: var(--display); font-weight: 600; font-size: 18px; margin: 0 0 2px; }
+  .row h3 .file { font-family: var(--mono); font-weight: 400; font-size: 13px; color: var(--muted); margin-left: 6px; }
+  .row p { margin: 0 0 6px; font-size: 15px; }
+  .calc { font-family: var(--mono); font-size: 13.5px; display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 2px 10px; }
+  .calc .lab { color: var(--muted); }
+  .calc .lab i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: 0; }
+  .calc .res { text-align: right; }
+  .row .sub { text-align: right; align-self: center; }
+  .row .sub .v { font-family: var(--display); font-weight: 600; font-size: 22px; }
+  .row .sub .pct { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .bar { grid-column: 2 / 4; height: 10px; border-radius: 3px; background: #f2f4f7; display: flex; overflow: hidden; }
+  .bar span { height: 100%; }
+  .bar span + span { border-left: 2px solid var(--panel); }
+  .total { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 14px; padding: 16px 0 4px;
+           border-top: 3px double var(--ink); margin-top: -1px; align-items: baseline; }
+  .total .sign { font-family: var(--display); font-weight: 800; font-size: 26px; text-align: center; }
+  .total .v { font-family: var(--display); font-weight: 800; font-size: clamp(26px, 4vw, 36px); }
+  .total .lab { font-size: 15px; }
+  .check { margin-top: 10px; border-left: 3px solid var(--exact); background: var(--exact-soft); border-radius: 0 8px 8px 0;
+           padding: 9px 12px; font-size: 14.5px; }
+  .check.bad { border-color: var(--miss); background: var(--miss-soft); }
+  .legend { display: flex; gap: 16px; font-size: 13px; color: var(--muted); margin: 0 0 6px; }
+  .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  table.sum { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 13px; }
+  table.sum th, table.sum td { padding: 5px 6px; border-bottom: 1px solid var(--rule); text-align: right; white-space: nowrap; }
+  table.sum th { color: var(--muted); font-weight: 500; }
+  table.sum th:first-child, table.sum td:first-child { text-align: left; }
+  table.sum tr.on td { background: var(--index-soft); }
+  .scroll { overflow-x: auto; }
+  .note { color: var(--muted); font-size: 14px; }
+  .missing { color: var(--miss); }
+  @media (max-width: 720px) {
+    .wrap { padding: 16px 16px 40px; }
+    .row { grid-template-columns: 22px minmax(0, 1fr); }
+    .row .sub { grid-column: 2; text-align: left; }
+    .bar { grid-column: 2; }
+    .calc { grid-template-columns: 66px minmax(0, 1fr); }
+    .calc .res { grid-column: 2; text-align: left; margin-bottom: 4px; }
+    .total { grid-template-columns: 22px minmax(0, 1fr); }
+    .total .lab { grid-column: 2; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">ADB 2026 · <a href="index.html">← back to the step-by-step animation</a></div>
+  <h1>One real cost, <em>added up line by line</em></h1>
+  <p class="lede">These numbers come from real searches on the 20,000,000-sentence index (the submitted
+    <code>vec_db.py</code>). Every read and every comparison a search made is filed under the part of the search that
+    made it. The parts add up exactly to the cost we report.</p>
+
+  <div class="panel">
+    <div class="pick">
+      <div><div class="k">ef (how wide the search looks)</div><div class="chips" id="efs"></div></div>
+      <div><div class="k">test questions</div><div class="chips" id="sets"></div></div>
+      <div><div class="k">show</div><div class="chips" id="views"></div></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>The rule we are scored by</h2>
+    <div class="rule">cost = <b>bytes read</b> + 100 × <b>bytes compared</b> ÷ 256</div>
+    <p class="why">Reading a byte from disk costs 1. Comparing the question with 256 bytes of data (one full sentence
+      vector: 64 numbers × 4 bytes) costs 100. So touching one full vector costs 256 + 100 = 356, and checking all
+      20,000,000 of them would cost 7,120,000,000.</p>
+    <div class="oneline" id="oneline"></div>
+  </div>
+
+  <div class="panel">
+    <h2 id="ledger-title">The six parts</h2>
+    <p class="note" id="ledger-note"></p>
+    <div class="legend"><span><i style="background:var(--read)"></i>reading</span><span><i style="background:var(--cmp)"></i>comparing</span></div>
+    <div class="ledger" id="ledger"></div>
+    <div class="total" id="total"></div>
+    <div class="check" id="check"></div>
+  </div>
+
+  <div class="panel">
+    <h2>All seven ef values</h2>
+    <p class="note">Average cost per question, split by part. The highlighted row is the one above.</p>
+    <div class="scroll"><table class="sum" id="sumtable"></table></div>
+  </div>
+
+  <p class="note">Data: <code>explain UI/cost_data.js</code>, made by <code>python tools/cost_breakdown.py</code>
+    (runs all 500 questions of each test set at every ef and checks that the parts add up to the counters
+    <code>retrieve_one</code> returns).</p>
+</div>
+
+<script src="cost_data.js"></script>
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const D = window.COST_DATA;
+  if (!D) {
+    $("ledger").innerHTML = '<p class="missing">cost_data.js not found. Run <code>python tools/cost_breakdown.py</code> first.</p>';
+    return;
+  }
+  const C = D.constants.C, ROW = D.constants.row_bytes;
+  const TARGETS = [0.75, 0.8, 0.85, 0.9, 0.95, 0.98, 0.99];
+  const [M, D0, D1, NG] = D.meta;
+  const sets = Object.keys(D.sets).sort((a, b) => (b === "1234") - (a === "1234"));   // main set first
+  const params = new URLSearchParams(location.search);
+  const st = {
+    set: sets.includes(params.get("set")) ? params.get("set") : sets[0],
+    ef: +params.get("ef") || 3584,
+    view: params.get("view") === "one" ? "one" : "avg",
+  };
+
+  const nf = (v, d = 0) => v.toLocaleString("en-US", {minimumFractionDigits: d, maximumFractionDigits: d});
+  // averages: up to 2 decimals, dropped when whole; single query: exact
+  const num = v => Number.isInteger(v) ? nf(v) : nf(v, Math.abs(v) >= 100 ? 1 : 2);
+  const money = v => Number.isInteger(v) ? nf(v) : nf(v, 2);
+
+  const listOf = a => a.length < 2 ? String(a[0]) : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+  function rows() { return D.sets[st.set]; }
+  function point() { return rows().find(r => r.ef === st.ef) || rows()[0]; }
+  // which recall targets this ef is the cheapest answer for (same rule as the score)
+  function targetsOf(ef) {
+    return TARGETS.filter(t => {
+      const ok = rows().filter(r => r.recall >= t);
+      return ok.length && ok.reduce((a, b) => (b.cost < a.cost ? b : a)).ef === ef;
+    });
+  }
+
+  function chips(el, items, cur, onPick) {
+    el.innerHTML = "";
+    items.forEach(it => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(it.value === cur));
+      b.innerHTML = it.label + (it.small ? `<small>${it.small}</small>` : "");
+      b.onclick = () => onPick(it.value);
+      el.appendChild(b);
+    });
+  }
+
+  // the six parts, explained; s = counts of this part (average or one query)
+  const PARTS = [
+    {key: "meta", title: "Read the index description", file: "meta.bin",
+     text: s => `A tiny file with 4 numbers: code size ${M}, roads per dot ${D0}, highway roads ${D1}, ${NG} graph layers. Nothing is compared.`,
+     read: s => `1 file × ${nf(s.bytes_read)} B (4 numbers × 4 bytes)`},
+    {key: "codebook", title: "Build the question's lookup table", file: "codebook.bin",
+     text: s => `The codebook holds ${M} groups × 256 code words; each code word is 4 numbers (16 bytes). We compare the question's
+       4-number piece with every code word once: ${nf(s.compares)} small comparisons. After this, scoring any 16-byte code is just
+       ${M} table lookups.`,
+     read: s => `1 file × ${nf(s.bytes_read)} B (${M} × 256 × 16 B)`,
+     cmp: s => `${num(s.compares)} code words × ${s.bytes_each} B`},
+    {key: "top", title: "Pick a starting point", file: "top.bin",
+     text: s => `The top list: ${nf(s.compares)} starting points, each a 4-byte id + a ${M}-byte code (20 bytes). One read, then every
+       starting point is scored by its code and the best one is kept.`,
+     read: s => `${nf(s.compares)} entries × 20 B`,
+     cmp: s => `${num(s.compares)} codes × ${s.bytes_each} B`},
+    {key: "highway", title: "Walk down the highways", file: "layer2.bin, layer1.bin",
+     text: s => `Each hop opens one highway block (4-byte id + ${D1} road ids + ${D1} codes = ${4 + D1 * 4 + D1 * M} B) and scores
+       its ${D1} neighbours. We move while a neighbour is closer, then drop a layer. ${s.reads ? num(s.reads) : 0} hops over
+       ${NG - 1} highway layers${st.view === "avg" ? " on average" : ""}.`,
+     read: s => `${num(s.reads)} blocks × ${4 + D1 * 4 + D1 * M} B`,
+     cmp: s => `${num(s.compares)} codes × ${s.bytes_each} B`},
+    {key: "layer0", title: "Explore the full map (beam search)", file: "layer0.bin",
+     text: (s, p) => `The main work. The short list holds up to ef = ${nf(p.ef)} dots; in each round we open the best
+       ${p.batch} not-yet-opened ones (ef ÷ 32). Opening a dot is one ${D0 * 4 + D0 * M}-byte read (${D0} ids × 4 B + ${D0} codes ×
+       ${M} B). The ${num(s.reads)} opened dots show ${num(s.reads * D0)} roads, but only ${num(s.compares)} lead to dots not seen
+       before; only those are scored. The search stops when every dot in the list is opened.`,
+     read: s => `${num(s.reads)} blocks × ${D0 * 4 + D0 * M} B`,
+     cmp: s => `${num(s.compares)} codes × ${s.bytes_each} B`},
+    {key: "rerank", title: "Check the finalists exactly", file: "the database file",
+     text: (s, p) => `The best R = ef ÷ 2 = ${nf(p.R)} candidates (kept between ${D.constants.r_min} and ${nf(D.constants.r_max)})
+       are read from the database as full vectors (64 numbers × 4 B = 256 B) and scored exactly. The 10 best are the answer.
+       Each one costs 256 to read + 100 to compare = 356.`,
+     read: s => `${num(s.reads)} vectors × ${ROW} B`,
+     cmp: s => `${num(s.compares)} vectors × ${s.bytes_each} B`},
+  ];
+
+  function render() {
+    const p = point();
+    const one = st.view === "one";
+    const src = one ? p.example.stages : p.mean;
+    const parts = PARTS.map(P => {
+      const s = Object.assign({reads: 0, bytes_read: 0, compares: 0, dist_bytes: 0, bytes_each: 0}, src[P.key] || {});
+      const cmpCost = C * s.dist_bytes / ROW;
+      return {P, s, readCost: s.bytes_read, cmpCost, total: s.bytes_read + cmpCost};
+    });
+    const total = parts.reduce((a, x) => a + x.total, 0);
+    const claimed = one ? p.example.cost : p.cost;
+    const tg = targetsOf(p.ef);
+
+    chips($("efs"), rows().map(r => ({value: r.ef, label: nf(r.ef),
+      small: `recall ${r.recall.toFixed(3)}`})), p.ef, v => { st.ef = v; render(); });
+    chips($("sets"), sets.map(s => ({value: s, label: s, small: `${D.sets[s][0].n_queries} questions`})), st.set, v => { st.set = v; render(); });
+    chips($("views"), [{value: "avg", label: "average question", small: "the reported cost"},
+                       {value: "one", label: "one typical question", small: `question #${p.example.query}`}],
+          st.view, v => { st.view = v; render(); });
+
+    $("ledger-title").textContent = one
+      ? `Question #${p.example.query} of test set ${st.set}, ef = ${nf(p.ef)}`
+      : `Average over the ${p.n_queries} questions of test set ${st.set}, ef = ${nf(p.ef)}`;
+    $("ledger-note").innerHTML = one
+      ? `This is the question whose cost is closest to the average. It found ${Math.round(p.example.recall * 10)} of its true 10
+         closest sentences. All counts are exact whole numbers.`
+      : `Counts are averages per question, so they can have decimals (for example ${num(p.mean.layer0.reads)} blocks means the
+         ${p.n_queries} questions opened ${nf(Math.round(p.mean.layer0.reads * p.n_queries))} blocks in all). Average recall
+         ${p.recall.toFixed(4)}${tg.length ? `: this ef is our answer for recall target${tg.length > 1 ? "s" : ""} ${listOf(tg)}` : ""}.`;
+
+    const max = Math.max(...parts.map(x => x.total));
+    $("ledger").innerHTML = parts.map((x, i) => {
+      const {P, s} = x;
+      const lines = [`<span class="lab"><i style="background:var(--read)"></i>read</span><span>${P.read(s)}</span>
+                        <span class="res">= ${money(x.readCost)}</span>`];
+      if (P.cmp) lines.push(`<span class="lab"><i style="background:var(--cmp)"></i>compare</span>
+                        <span>${P.cmp(s)} = ${num(s.dist_bytes)} B, × 100 ÷ 256</span><span class="res">= ${money(x.cmpCost)}</span>`);
+      return `<div class="row">
+        <div class="sign">${i ? "+" : ""}</div>
+        <div><h3>${P.title}<span class="file">${P.file}</span></h3><p>${P.text(s, p)}</p>
+          <div class="calc">${lines.join("")}</div></div>
+        <div class="sub"><div class="v">${money(x.total)}</div><div class="pct">${100 * x.total / total < 0.1 ? "<0.1" : (100 * x.total / total).toFixed(1)}% of total</div></div>
+        <div class="bar" title="${P.title}: read ${money(x.readCost)}, compare ${money(x.cmpCost)}">
+          <span style="width:${100 * x.readCost / max}%;background:var(--read)"></span>
+          <span style="width:${100 * x.cmpCost / max}%;background:var(--cmp)"></span></div>
+      </div>`;
+    }).join("");
+
+    const sumRead = parts.reduce((a, x) => a + x.readCost, 0), sumDist = parts.reduce((a, x) => a + x.s.dist_bytes, 0);
+    $("total").innerHTML = `<div class="sign">=</div>
+      <div class="lab">total cost ${one ? "of this question" : "per question"}<br>
+        <span class="note">= ${money(sumRead)} bytes read + 100 × ${num(sumDist)} bytes compared ÷ 256</span></div>
+      <div class="v">${money(total)}</div>`;
+
+    const ok = Math.abs(total - claimed) < 1e-6 * Math.max(1, claimed);
+    const rep = p.reported;
+    $("check").className = "check" + (ok ? "" : " bad");
+    $("check").innerHTML = one
+      ? `${ok ? "✓" : "✗"} <code>retrieve_one</code> returned bytes_read = ${nf(p.example.bytes_read)} and dist_bytes =
+         ${nf(p.example.dist_bytes)} for this question: ${nf(p.example.bytes_read)} + 100 × ${nf(p.example.dist_bytes)} ÷ 256 =
+         <b>${money(p.example.cost)}</b>. That is ${(p.example.cost / 7.12e9 * 100).toFixed(3)}% of checking every vector.`
+      : `${ok ? "✓" : "✗"} Matches the measured average: <b>${money(claimed)}</b>${rep !== undefined
+          ? ` (the evaluation file reports ${money(rep)}${Math.abs(rep - claimed) < 1e-3 * claimed ? ", the same" : ""})` : ""}.
+         That is ${(claimed / 7.12e9 * 100).toFixed(3)}% of checking every vector (7,120,000,000), and adds
+         10 × log10(${nf(claimed)}) = ${(10 * Math.log10(claimed)).toFixed(2)} points for each target it answers.
+         Cheapest question at this ef: ${money(p.cost_min)}, most expensive: ${money(p.cost_max)}.`;
+
+    // compact one-line equation
+    const short = {meta: "description", codebook: "lookup table", top: "start", highway: "highways",
+                   layer0: "beam search", rerank: "exact check"};
+    $("oneline").innerHTML = parts.map((x, i) => `${i ? '<span class="op">+</span>' : ""}<span class="t" title="${x.P.title}">${short[x.P.key]} ${money(x.total)}</span>`).join("")
+      + `<span class="op">=</span><span class="tot">${money(total)}</span>`;
+
+    // table of all ef values (averages)
+    $("sumtable").innerHTML = `<thead><tr><th>ef</th><th>recall</th>${PARTS.map(P => `<th>${short[P.key]}</th>`).join("")}<th>total</th></tr></thead>
+      <tbody>${rows().map(r => {
+        const cells = PARTS.map(P => { const s = r.mean[P.key] || {}; return (s.bytes_read || 0) + C * (s.dist_bytes || 0) / ROW; });
+        return `<tr class="${r.ef === p.ef ? "on" : ""}"><td>${nf(r.ef)}</td><td>${r.recall.toFixed(4)}</td>
+          ${cells.map(v => `<td>${nf(v)}</td>`).join("")}<td><b>${nf(r.cost)}</b></td></tr>`;
+      }).join("")}</tbody>`;
+
+    const u = new URL(location.href);
+    u.searchParams.set("ef", p.ef); u.searchParams.set("set", st.set); u.searchParams.set("view", st.view);
+    history.replaceState(null, "", u);
+  }
+  render();
+})();
+</script>
+</body>
+</html>

@@ -196,6 +196,8 @@ The experiment version, [techniques/hnsw/vec_db.py](techniques/hnsw/vec_db.py), 
 | `docs/design_document.html` → `docs/Design_Document.pdf` | ⭐ **the design document** (HTML source + PDF) |
 | `docs/make_figures.py`, `docs/build_pdf.py` | regenerate the figures and the PDF |
 | `UI/` | demo web page: type a sentence and compare our index's top 10 with the exact top 10 (see `UI/README.md`) |
+| `explain_animation/build/` | animated step-by-step explanation of how the index is built; open `index.html` directly, no server needed |
+| `explain_animation/retrieve/` | animated step-by-step explanation of how a question is answered (`index.html`), and `cost.html`: one real cost added up part by part |
 | `adb_project_generate_dataset.py` | course script that builds the data |
 | `tools/check_counters.py` | independent counter check of the submission |
 | `tools/check_norms.py` | checks vector lengths (all 1.0) |
