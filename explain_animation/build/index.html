@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the Index Is Built</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #edf0f4; --panel: #ffffff; --ink: #141b26; --muted: #5a6474; --rule: #d5dbe3;
+    --index: #2b59c3; --exact: #0e8a6b; --miss: #b4531f;
+    --index-soft: #e6ecfa; --exact-soft: #e2f3ee; --miss-soft: #f8ebe3;
+    --dot: #9aa6b6; --map: #f7f9fb; --hi: #e0a100;
+    --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+    --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", Consolas, "Cascadia Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.5; }
+  a { color: var(--index); }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 24px 24px 48px; }
+  .eyebrow { font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+  h1 { font-family: var(--display); font-weight: 800; font-size: clamp(28px, 4vw, 44px); line-height: 1.05;
+       letter-spacing: -0.02em; margin: 6px 0 4px; }
+  h1 em { font-style: normal; color: var(--index); }
+  .lede { color: var(--muted); margin: 0 0 18px; max-width: 800px; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; }
+  .stagebox { background: var(--panel); border: 1px solid var(--rule); border-radius: 14px; padding: 10px; }
+  svg#stage { display: block; width: 100%; height: auto; border-radius: 9px; background: var(--map); }
+
+  /* controls */
+  .controls { display: flex; align-items: center; gap: 8px; padding: 10px 4px 2px; flex-wrap: wrap; }
+  button { font: inherit; border-radius: 8px; padding: 8px 14px; cursor: pointer; border: 1px solid var(--rule);
+           background: var(--panel); color: var(--ink); }
+  button.primary { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 700; }
+  button:disabled { opacity: .4; cursor: default; }
+  :focus-visible { outline: 3px solid var(--index); outline-offset: 2px; }
+  .spacer { flex: 1; }
+  .speed { font-family: var(--mono); font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+  .steps { display: flex; gap: 4px; padding: 8px 4px 0; flex-wrap: wrap; }
+  .steps button { padding: 0; width: 30px; height: 30px; font-family: var(--mono); font-size: 12px; border-radius: 50%; }
+  .steps button.done { background: var(--index-soft); border-color: var(--index-soft); color: var(--index); }
+  .steps button.now { background: var(--index); border-color: var(--index); color: #fff; }
+
+  /* caption panel */
+  aside { background: var(--panel); border: 1px solid var(--rule); border-radius: 14px; padding: 18px 18px 16px;
+          position: sticky; top: 16px; }
+  .stepno { font-family: var(--mono); font-size: 12.5px; color: var(--index); }
+  aside h2 { font-family: var(--display); font-weight: 600; font-size: 24px; line-height: 1.15; margin: 4px 0 10px; }
+  .text p { margin: 0 0 10px; }
+  .fact { border-left: 3px solid var(--exact); background: var(--exact-soft); border-radius: 0 8px 8px 0;
+          padding: 8px 11px; margin: 12px 0 4px; font-size: 14px; }
+  .fact b { display: block; font-size: 12px; font-family: var(--mono); font-weight: 500; color: var(--exact); margin-bottom: 2px; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 12px; }
+  .stats:empty { display: none; }
+  .ctr { border: 1px solid var(--rule); border-radius: 8px; padding: 6px 9px; }
+  .ctr .k { font-size: 12px; color: var(--muted); }
+  .ctr .v { font-family: var(--display); font-weight: 600; font-size: 21px; line-height: 1.15; }
+
+  /* the index folder: files appear as the build writes them */
+  .folder { margin-top: 12px; border: 1px solid var(--rule); border-radius: 10px; padding: 8px 10px 6px; }
+  .folder .k { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; }
+  .folder ul { list-style: none; margin: 4px 0 0; padding: 0; font-family: var(--mono); font-size: 12.5px; }
+  .folder li { display: grid; grid-template-columns: 16px 1fr auto; gap: 6px; padding: 2px 0; color: #a3acb9; }
+  .folder li .s { text-align: right; }
+  .folder li.done { color: var(--ink); }
+  .folder li.done .m::before { content: "✓"; color: var(--exact); font-weight: 700; }
+  .folder li .m::before { content: "·"; }
+  .folder li.new { animation: newfile 1.4s ease-out; }
+  @keyframes newfile { from { background: #fbefc7; } to { background: transparent; } }
+
+  /* ---- SVG ---- */
+  .hidden { opacity: 0 !important; pointer-events: none; }
+  #stage g { transition: opacity .5s; }
+  #stage line, #stage .ring, #stage .l1dot, #stage .hull, #stage .cw { vector-effect: non-scaling-stroke; }
+  .dot { fill: var(--dot); transition: transform .9s cubic-bezier(.4,.1,.2,1), fill .35s, opacity .4s; }
+  .dot.faded { opacity: .22; }
+  .dot.a0 { fill: var(--index); }
+  .dot.a1 { fill: #1f2a3a; }
+  .dot.checked { fill: #6f7c8f; animation: flash .6s ease-out; }
+  @keyframes flash { from { fill: var(--exact); } }
+  .dot.ex { fill: var(--hi); }
+  .cw { stroke: var(--index); stroke-width: 1.5; stroke-opacity: .75; transition: transform .45s ease-in-out; }
+  .cw.done { stroke-opacity: .28; }
+  .codept { fill: var(--muted); opacity: .45; }
+  .hull { fill: none; stroke: #8f9bad; stroke-width: 1.2; stroke-dasharray: 3 3; }
+  .hull.hl { fill: var(--index-soft); fill-opacity: .7; stroke: var(--index); stroke-dasharray: none; stroke-width: 1.8; }
+  .cent { stroke: var(--ink); stroke-width: 2.5; transition: transform .4s ease-in-out; }
+  .e0 { stroke: #b9c3d1; stroke-width: 1; }
+  .e1 { stroke: var(--index); stroke-width: 2; stroke-opacity: .6; }
+  .cand { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 4; }
+  .cand.kept { stroke: var(--index); stroke-width: 2.5; stroke-dasharray: none; }
+  .cand.refill { stroke: var(--index); stroke-width: 2.5; stroke-dasharray: 7 3; }
+  .cand.cut { stroke: var(--miss); }
+  .inc { stroke: var(--exact); stroke-width: 2.2; marker-end: url(#ahg); vector-effect: non-scaling-stroke; }
+  .inc.z { marker-end: url(#ahgz); }   /* zoomed in about 4x: a smaller head keeps the same size on screen */
+  .probe { stroke: var(--index); stroke-width: 1.5; stroke-opacity: .7; }
+  .l1dot { fill: #fff; stroke: var(--index); stroke-width: 2.5; }
+  .topmark { fill: var(--ink); }
+  .ring { fill: none; stroke-width: 2.5; }
+  .ring.cand { stroke: var(--muted); stroke-dasharray: 2 2; stroke-width: 1.5; }
+  .ring.final { stroke: var(--ink); stroke-width: 1.5; }
+  .pulse { fill: none; stroke: var(--hi); stroke-width: 3; animation: pulse 1.2s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes pulse { from { opacity: 1; transform: scale(.4); } to { opacity: 0; transform: scale(1.6); } }
+  .lbl { font-family: var(--body); font-size: 15px; fill: var(--ink); paint-order: stroke; stroke: var(--map); stroke-width: 5px; stroke-linejoin: round; }
+  .ptxt { font-family: var(--body); fill: var(--ink); }
+  .pdisp { font-family: var(--display); font-weight: 600; fill: var(--ink); }
+  .pmono { font-family: var(--mono); fill: var(--muted); }
+  .cell { stroke-width: 1.5; }
+  .cell.id { fill: var(--index-soft); stroke: var(--index); }
+  .cell.code { fill: var(--exact-soft); stroke: var(--exact); }
+  .cell.below { fill: #f2f4f7; stroke: var(--muted); }
+  .blk { fill: #fff; stroke: var(--rule); stroke-width: 1; }
+  .blk.on { fill: var(--hi); stroke: var(--ink); }
+  .tbar { fill: var(--index); }
+  .arrow { stroke: var(--muted); stroke-width: 2; marker-end: url(#ah); }
+
+  @media (max-width: 980px) {
+    .layout { grid-template-columns: 1fr; }
+    aside { position: static; }
+  }
+  @media (max-width: 480px) {
+    .wrap { padding: 18px 16px 36px; }
+    .speed { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, .dot, .cw, .cent { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">ADB 2026 · our semantic search engine · part 1 of 2: building the index</div>
+  <h1>How the index is <em>built</em>, step by step</h1>
+  <p class="lede">Before any question can be answered, the 20,000,000 sentences are turned into a folder of files. This page
+    builds that folder on a small map of 700 made-up sentences. It runs the same steps as <code>_build_index</code> in
+    <code>vec_db.py</code>, only smaller. Use <b>Next</b> or the arrow keys, or press <b>Play all</b>. Part 2:
+    <a href="../retrieve/index.html">how a question uses the index →</a></p>
+
+  <div class="layout">
+    <div>
+      <div class="stagebox">
+        <svg id="stage" viewBox="0 0 1000 640" role="img" aria-label="Animated map of sentences while the index is built">
+          <defs>
+            <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="#5a6474"></path>
+            </marker>
+            <marker id="ahg" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="#0e8a6b"></path>
+            </marker>
+            <marker id="ahgz" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="2" markerHeight="2" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="#0e8a6b"></path>
+            </marker>
+          </defs>
+          <g id="g-hulls" class="hidden"></g>
+          <g id="g-grid" class="hidden"></g>
+          <g id="g-e0" class="hidden"></g>
+          <g id="g-e1" class="hidden"></g>
+          <g id="g-temp"></g>
+          <g id="g-dots"></g>
+          <g id="g-l1" class="hidden"></g>
+          <g id="g-top" class="hidden"></g>
+          <g id="g-cents"></g>
+          <g id="g-rings"></g>
+          <g id="g-labels" class="hidden"></g>
+          <g id="g-notes"></g>
+          <g id="g-panel" class="hidden"></g>
+        </svg>
+        <div class="controls">
+          <button id="back" aria-label="Previous step">◀ Back</button>
+          <button id="next" class="primary" aria-label="Next step">Next ▶</button>
+          <button id="replay">Replay step</button>
+          <button id="play">Play all</button>
+          <span class="spacer"></span>
+          <label class="speed">speed
+            <select id="speed"><option value="0.6">slow</option><option value="1" selected>normal</option><option value="1.8">fast</option></select>
+          </label>
+        </div>
+        <div class="steps" id="steps" aria-label="Steps"></div>
+      </div>
+    </div>
+
+    <aside aria-live="polite">
+      <div class="stepno" id="stepno"></div>
+      <h2 id="title"></h2>
+      <div class="text" id="text"></div>
+      <div class="stats" id="stats"></div>
+      <div class="folder">
+        <div class="k"><span>the index folder (real sizes)</span><span id="foldersize"></span></div>
+        <ul id="files"></ul>
+      </div>
+      <div class="fact" id="fact"></div>
+    </aside>
+  </div>
+</div>
+<script src="model.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

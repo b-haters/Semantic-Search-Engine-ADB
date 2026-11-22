@@ -1,6 +1,6 @@
 """Prints the layer-0 beam search of retrieve_one round by round for ONE question.
 usage: python tools/trace_beam.py <set> <question index> <ef>   e.g. python tools/trace_beam.py 1234 169 3584
-(same steps as vec_db.retrieve_one; explains the block and code counts on explain UI/cost.html)"""
+(same steps as vec_db.retrieve_one; explains the block and code counts on explain_animation/retrieve/cost.html)"""
 import sys, os, importlib.util, numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); QSET, QI, EF = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 spec = importlib.util.spec_from_file_location("v", os.path.join(ROOT, "vec_db.py")); v = importlib.util.module_from_spec(spec); spec.loader.exec_module(v)

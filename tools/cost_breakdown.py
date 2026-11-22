@@ -5,7 +5,7 @@ per stage of retrieve_one, how many reads / comparisons happened and how many by
 they counted. The stages add up exactly to the counters retrieve_one returns, so the
 mean over the 500 queries equals the cost in techniques/reference/results/*_final_d32.json.
 
-Output: explain UI/cost_data.js  (window.COST_DATA = {...}; opened by cost.html)
+Output: explain_animation/retrieve/cost_data.js  (window.COST_DATA = {...}; opened by cost.html)
 
 usage: python tools/cost_breakdown.py [--sets 1234,777] [--knobs 480,...] [--limit N]
 """
@@ -105,7 +105,7 @@ def main():
     ap.add_argument("--sets", default="1234,777")
     ap.add_argument("--knobs", default="480,640,960,1920,3584,8192,16384")
     ap.add_argument("--limit", type=int, default=None)
-    ap.add_argument("--out", default=os.path.join(ROOT, "explain UI", "cost_data.js"))
+    ap.add_argument("--out", default=os.path.join(ROOT, "explain_animation", "retrieve", "cost_data.js"))
     a = ap.parse_args()
 
     mod = load_vec_db()
