@@ -1,74 +1,86 @@
 instance attributes: ['db_path', 'index_path']  non-simple: none
 
-ef=480 query 0: reported bytes_read=506,244 dist_bytes=275,152 | independent bytes_read=506,244 dist_bytes=275,152 | repeat identical=True -> OK
+ef=480 query 0: reported bytes_read=341,916 dist_bytes=262,000 | independent bytes_read=341,916 dist_bytes=262,000 | repeat identical=True -> OK
     read  OpenSubtitles_en_20M_emb_64.dat       61,440 bytes
     read  codebook.bin                       65,536 bytes
-    read  layer0.bin                        366,080 bytes
-    read  layer1.bin                            648 bytes
+    read  codes.bin                         124,240 bytes
+    read  layer0_0.bin                       52,224 bytes
+    read  layer0_1.bin                       24,960 bytes
+    read  layer1.bin                            972 bytes
     read  layer2.bin                            324 bytes
-    read  meta.bin                               16 bytes
+    read  meta.bin                               20 bytes
     read  top.bin                            12,200 bytes
-    dist  PQ codes (16 B each)              148,176 bytes  (9,261 comparisons)
+    dist  PQ codes (16 B each)              135,024 bytes  (8,439 comparisons)
     dist  PQ table (16 B each)               65,536 bytes  (4,096 comparisons)
     dist  exact re-rank (256 B each)         61,440 bytes  (240 comparisons)
 
-ef=480 query 1: reported bytes_read=534,736 dist_bytes=262,560 | independent bytes_read=534,736 dist_bytes=262,560 | repeat identical=True -> OK
+ef=480 query 1: reported bytes_read=350,664 dist_bytes=267,232 | independent bytes_read=350,664 dist_bytes=267,232 | repeat identical=True -> OK
     read  OpenSubtitles_en_20M_emb_64.dat       61,440 bytes
     read  codebook.bin                       65,536 bytes
-    read  layer0.bin                        393,600 bytes
-    read  layer1.bin                            972 bytes
-    read  layer2.bin                            972 bytes
-    read  meta.bin                               16 bytes
+    read  codes.bin                         129,728 bytes
+    read  layer0_0.bin                       39,680 bytes
+    read  layer0_1.bin                       41,088 bytes
+    read  layer1.bin                            324 bytes
+    read  layer2.bin                            648 bytes
+    read  meta.bin                               20 bytes
     read  top.bin                            12,200 bytes
-    dist  PQ codes (16 B each)              135,584 bytes  (8,474 comparisons)
+    dist  PQ codes (16 B each)              140,256 bytes  (8,766 comparisons)
     dist  PQ table (16 B each)               65,536 bytes  (4,096 comparisons)
     dist  exact re-rank (256 B each)         61,440 bytes  (240 comparisons)
 
-ef=3584 query 0: reported bytes_read=3,235,076 dist_bytes=1,383,504 | independent bytes_read=3,235,076 dist_bytes=1,383,504 | repeat identical=True -> OK
-    read  OpenSubtitles_en_20M_emb_64.dat      458,752 bytes
+ef=480 query 2: reported bytes_read=347,440 dist_bytes=270,784 | independent bytes_read=347,440 dist_bytes=270,784 | repeat identical=True -> OK
+    read  OpenSubtitles_en_20M_emb_64.dat       61,440 bytes
     read  codebook.bin                       65,536 bytes
-    read  layer0.bin                      2,697,600 bytes
-    read  layer1.bin                            648 bytes
-    read  layer2.bin                            324 bytes
-    read  meta.bin                               16 bytes
-    read  top.bin                            12,200 bytes
-    dist  PQ codes (16 B each)              859,216 bytes  (53,701 comparisons)
-    dist  PQ table (16 B each)               65,536 bytes  (4,096 comparisons)
-    dist  exact re-rank (256 B each)        458,752 bytes  (1,792 comparisons)
-
-ef=3584 query 1: reported bytes_read=3,087,568 dist_bytes=1,413,552 | independent bytes_read=3,087,568 dist_bytes=1,413,552 | repeat identical=True -> OK
-    read  OpenSubtitles_en_20M_emb_64.dat      458,752 bytes
-    read  codebook.bin                       65,536 bytes
-    read  layer0.bin                      2,549,120 bytes
+    read  codes.bin                         132,768 bytes
+    read  layer0_0.bin                       36,352 bytes
+    read  layer0_1.bin                       37,504 bytes
     read  layer1.bin                            972 bytes
-    read  layer2.bin                            972 bytes
-    read  meta.bin                               16 bytes
+    read  layer2.bin                            648 bytes
+    read  meta.bin                               20 bytes
     read  top.bin                            12,200 bytes
-    dist  PQ codes (16 B each)              889,264 bytes  (55,579 comparisons)
+    dist  PQ codes (16 B each)              143,808 bytes  (8,988 comparisons)
     dist  PQ table (16 B each)               65,536 bytes  (4,096 comparisons)
-    dist  exact re-rank (256 B each)        458,752 bytes  (1,792 comparisons)
+    dist  exact re-rank (256 B each)         61,440 bytes  (240 comparisons)
 
-ef=16384 query 0: reported bytes_read=12,046,724 dist_bytes=4,200,672 | independent bytes_read=12,046,724 dist_bytes=4,200,672 | repeat identical=True -> OK
+ef=16384 query 0: reported bytes_read=6,137,068 dist_bytes=4,014,784 | independent bytes_read=6,137,068 dist_bytes=4,014,784 | repeat identical=True -> OK
     read  OpenSubtitles_en_20M_emb_64.dat    1,024,000 bytes
     read  codebook.bin                       65,536 bytes
-    read  layer0.bin                     10,944,000 bytes
-    read  layer1.bin                            648 bytes
+    read  codes.bin                       2,914,464 bytes
+    read  layer0_0.bin                    1,223,296 bytes
+    read  layer0_1.bin                      896,256 bytes
+    read  layer1.bin                            972 bytes
     read  layer2.bin                            324 bytes
-    read  meta.bin                               16 bytes
+    read  meta.bin                               20 bytes
     read  top.bin                            12,200 bytes
-    dist  PQ codes (16 B each)            3,111,136 bytes  (194,446 comparisons)
+    dist  PQ codes (16 B each)            2,925,248 bytes  (182,828 comparisons)
     dist  PQ table (16 B each)               65,536 bytes  (4,096 comparisons)
     dist  exact re-rank (256 B each)      1,024,000 bytes  (4,000 comparisons)
 
-ef=16384 query 1: reported bytes_read=12,072,656 dist_bytes=4,787,072 | independent bytes_read=12,072,656 dist_bytes=4,787,072 | repeat identical=True -> OK
+ef=16384 query 1: reported bytes_read=7,021,912 dist_bytes=4,837,104 | independent bytes_read=7,021,912 dist_bytes=4,837,104 | repeat identical=True -> OK
     read  OpenSubtitles_en_20M_emb_64.dat    1,024,000 bytes
     read  codebook.bin                       65,536 bytes
-    read  layer0.bin                     10,968,960 bytes
-    read  layer1.bin                            972 bytes
-    read  layer2.bin                            972 bytes
-    read  meta.bin                               16 bytes
+    read  codes.bin                       3,737,040 bytes
+    read  layer0_0.bin                    1,100,160 bytes
+    read  layer0_1.bin                    1,081,984 bytes
+    read  layer1.bin                            324 bytes
+    read  layer2.bin                            648 bytes
+    read  meta.bin                               20 bytes
     read  top.bin                            12,200 bytes
-    dist  PQ codes (16 B each)            3,697,536 bytes  (231,096 comparisons)
+    dist  PQ codes (16 B each)            3,747,568 bytes  (234,223 comparisons)
+    dist  PQ table (16 B each)               65,536 bytes  (4,096 comparisons)
+    dist  exact re-rank (256 B each)      1,024,000 bytes  (4,000 comparisons)
+
+ef=16384 query 2: reported bytes_read=6,380,752 dist_bytes=4,214,880 | independent bytes_read=6,380,752 dist_bytes=4,214,880 | repeat identical=True -> OK
+    read  OpenSubtitles_en_20M_emb_64.dat    1,024,000 bytes
+    read  codebook.bin                       65,536 bytes
+    read  codes.bin                       3,114,304 bytes
+    read  layer0_0.bin                    1,087,616 bytes
+    read  layer0_1.bin                    1,075,456 bytes
+    read  layer1.bin                            972 bytes
+    read  layer2.bin                            648 bytes
+    read  meta.bin                               20 bytes
+    read  top.bin                            12,200 bytes
+    dist  PQ codes (16 B each)            3,125,344 bytes  (195,334 comparisons)
     dist  PQ table (16 B each)               65,536 bytes  (4,096 comparisons)
     dist  exact re-rank (256 B each)      1,024,000 bytes  (4,000 comparisons)
 

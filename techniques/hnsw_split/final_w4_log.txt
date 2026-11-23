@@ -1,0 +1,22 @@
+== hnsw_split on OpenSubtitles_en_20M, queries 1234 (500) ==
+knob=   480 recall=0.8200 cost=4.077e+05 (10log=56.10) read=3.135e+05 dist=2.410e+05 mean=108ms max=266ms mem=20.0MB
+knob=   640 recall=0.8612 cost=4.979e+05 (10log=56.97) read=3.845e+05 dist=2.903e+05 mean=92ms max=164ms mem=20.1MB
+knob=   960 recall=0.8962 cost=6.772e+05 (10log=58.31) read=5.257e+05 dist=3.880e+05 mean=113ms max=195ms mem=20.2MB
+knob=  1920 recall=0.9466 cost=1.207e+06 (10log=60.82) read=9.425e+05 dist=6.770e+05 mean=169ms max=265ms mem=20.6MB
+knob=  3584 recall=0.9724 cost=2.123e+06 (10log=63.27) read=1.663e+06 dist=1.177e+06 mean=242ms max=381ms mem=21.3MB
+knob=  8192 recall=0.9902 cost=4.620e+06 (10log=66.65) read=3.631e+06 dist=2.532e+06 mean=490ms max=705ms mem=23.0MB
+knob= 12288 recall=0.9944 cost=6.049e+06 (10log=67.82) read=4.804e+06 dist=3.187e+06 mean=667ms max=976ms mem=23.2MB
+knob= 16384 recall=0.9958 cost=7.476e+06 (10log=68.74) read=5.976e+06 dist=3.840e+06 mean=892ms max=1968ms mem=23.3MB
+best 7-target score = 60.937  0.75:56.1  0.8:56.1  0.85:57.0  0.9:60.8  0.95:63.3  0.98:66.6  0.99:66.6
+process peak memory so far = 81 MB
+== hnsw_split on OpenSubtitles_en_20M, queries 777 (500) ==
+knob=   480 recall=0.8142 cost=4.061e+05 (10log=56.09) read=3.125e+05 dist=2.396e+05 mean=85ms max=146ms mem=20.0MB
+knob=   640 recall=0.8550 cost=4.964e+05 (10log=56.96) read=3.836e+05 dist=2.888e+05 mean=98ms max=323ms mem=20.1MB
+knob=   960 recall=0.9004 cost=6.748e+05 (10log=58.29) read=5.241e+05 dist=3.857e+05 mean=113ms max=225ms mem=20.2MB
+knob=  1920 recall=0.9474 cost=1.201e+06 (10log=60.79) read=9.382e+05 dist=6.716e+05 mean=167ms max=247ms mem=20.6MB
+knob=  3584 recall=0.9690 cost=2.111e+06 (10log=63.24) read=1.655e+06 dist=1.167e+06 mean=246ms max=375ms mem=21.3MB
+knob=  8192 recall=0.9904 cost=4.601e+06 (10log=66.63) read=3.618e+06 dist=2.518e+06 mean=483ms max=719ms mem=23.0MB
+knob= 12288 recall=0.9920 cost=6.029e+06 (10log=67.80) read=4.790e+06 dist=3.172e+06 mean=670ms max=967ms mem=23.2MB
+knob= 16384 recall=0.9950 cost=7.452e+06 (10log=68.72) read=5.959e+06 dist=3.822e+06 mean=850ms max=1168ms mem=23.3MB
+best 7-target score = 60.561  0.75:56.1  0.8:56.1  0.85:57.0  0.9:58.3  0.95:63.2  0.98:66.6  0.99:66.6
+process peak memory so far = 81 MB

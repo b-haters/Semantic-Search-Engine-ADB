@@ -1,0 +1,99 @@
+
+=== 23:48:28 0. keep the old-dataset artifacts (nothing deleted)
+
+=== 23:48:28 1. ground truth on the new database
+database OpenSubtitles_en_20M_emb_64.dat: 20,000,000 rows
+test_1234_500_emb_64.dat: 500 queries
+  float32 pass on cuda
+  wrote truth_test_1234_500.npy (500, 10) in 15s
+test_777_500_emb_64.dat: 500 queries
+  float32 pass on cuda
+  wrote truth_test_777_500.npy (500, 10) in 10s
+
+=== 23:48:56 2. build the index (root vec_db.py, default index folder)
+[hnsw build    237s] PQ codes ready
+[hnsw build    237s] layer sizes [20000000, 625000, 19531, 610]
+[hnsw build    237s] layer 0: building graph on 20,000,000 nodes, degree 32
+[hnsw build   3448s]   forward edges: pass 1/7 done (699s)
+[hnsw build   4048s]   forward edges: pass 2/7 done (1299s)
+[hnsw build   4384s]   forward edges: pass 3/7 done (1634s)
+[hnsw build   4924s]   forward edges: pass 4/7 done (2174s)
+[hnsw build   5251s]   forward edges: pass 5/7 done (2501s)
+[hnsw build   5585s]   forward edges: pass 6/7 done (2835s)
+[hnsw build   5881s]   forward edges: pass 7/7 done (3131s)
+[hnsw build   6015s]   reverse edges collected
+[hnsw build   8201s]   union pruned
+[hnsw build   8272s] layer 0 written; mean degree 32.0, min 32
+[hnsw build   8272s] layer 1: building graph on 625,000 nodes, degree 16
+[hnsw build   8335s]   forward edges: pass 1/1 done (54s)
+[hnsw build   8337s]   reverse edges collected
+[hnsw build   8359s]   union pruned
+[hnsw build   8360s] layer 1 written; mean degree 16.0, min 16
+[hnsw build   8360s] layer 2: building graph on 19,531 nodes, degree 16
+[hnsw build   8362s]   forward edges: pass 1/1 done (2s)
+[hnsw build   8362s]   reverse edges collected
+[hnsw build   8363s]   union pruned
+[hnsw build   8363s] layer 2 written; mean degree 16.0, min 16
+[hnsw build   8363s] done; top list 610 nodes
+[build] 8363s, peak traced memory 4860 MB
+== reference on OpenSubtitles_en_20M, queries 1234 (50) ==
+knob=  3584 recall=0.9500 cost=3.426e+06 (10log=65.35) read=2.970e+06 dist=1.167e+06 mean=113ms max=174ms mem=0.0MB
+best 7-target score = 74.827  0.75:65.3  0.8:65.3  0.85:65.3  0.9:65.3  0.95:65.3  0.98:98.5  0.99:98.5
+process peak memory so far = 8885 MB
+
+=== 02:08:27 3. final benchmark, both query sets, cold start
+== reference on OpenSubtitles_en_20M, queries 1234 (500) ==
+knob=   480 recall=0.8200 cost=5.835e+05 (10log=57.66) read=4.893e+05 dist=2.410e+05 mean=47ms max=93ms mem=20.0MB
+knob=   640 recall=0.8612 cost=7.319e+05 (10log=58.64) read=6.185e+05 dist=2.903e+05 mean=44ms max=77ms mem=20.1MB
+knob=   960 recall=0.8962 cost=1.028e+06 (10log=60.12) read=8.766e+05 dist=3.880e+05 mean=52ms max=152ms mem=20.2MB
+knob=  1920 recall=0.9466 cost=1.903e+06 (10log=62.79) read=1.638e+06 dist=6.770e+05 mean=86ms max=276ms mem=20.6MB
+knob=  3584 recall=0.9724 cost=3.416e+06 (10log=65.33) read=2.956e+06 dist=1.177e+06 mean=97ms max=124ms mem=21.3MB
+knob=  8192 recall=0.9902 cost=7.573e+06 (10log=68.79) read=6.584e+06 dist=2.532e+06 mean=180ms max=212ms mem=23.1MB
+knob= 16384 recall=0.9958 cost=1.327e+07 (10log=71.23) read=1.177e+07 dist=3.840e+06 mean=316ms max=666ms mem=23.3MB
+best 7-target score = 62.811  0.75:57.7  0.8:57.7  0.85:58.6  0.9:62.8  0.95:65.3  0.98:68.8  0.99:68.8
+process peak memory so far = 82 MB
+== reference on OpenSubtitles_en_20M, queries 777 (500) ==
+knob=   480 recall=0.8142 cost=5.845e+05 (10log=57.67) read=4.909e+05 dist=2.396e+05 mean=44ms max=82ms mem=20.0MB
+knob=   640 recall=0.8550 cost=7.340e+05 (10log=58.66) read=6.212e+05 dist=2.888e+05 mean=43ms max=64ms mem=20.1MB
+knob=   960 recall=0.9004 cost=1.031e+06 (10log=60.13) read=8.807e+05 dist=3.857e+05 mean=50ms max=77ms mem=20.3MB
+knob=  1920 recall=0.9474 cost=1.906e+06 (10log=62.80) read=1.644e+06 dist=6.716e+05 mean=69ms max=109ms mem=20.6MB
+knob=  3584 recall=0.9690 cost=3.416e+06 (10log=65.33) read=2.960e+06 dist=1.167e+06 mean=95ms max=117ms mem=21.3MB
+knob=  8192 recall=0.9904 cost=7.571e+06 (10log=68.79) read=6.587e+06 dist=2.518e+06 mean=180ms max=216ms mem=23.1MB
+knob= 16384 recall=0.9950 cost=1.327e+07 (10log=71.23) read=1.177e+07 dist=3.822e+06 mean=307ms max=416ms mem=23.3MB
+best 7-target score = 62.435  0.75:57.7  0.8:57.7  0.85:58.7  0.9:60.1  0.95:65.3  0.98:68.8  0.99:68.8
+process peak memory so far = 82 MB
+
+=== 02:24:31 4. cold-cache timing (ef=16384, 150 queries, 8/16/32 reader threads)
+READ_WORKERS=8
+knob= 16384 recall=0.9920 cost=1.328e+07 (10log=71.23) read=1.178e+07 dist=3.827e+06 mean=376ms max=723ms mem=0.0MB
+READ_WORKERS=16
+knob= 16384 recall=0.9920 cost=1.328e+07 (10log=71.23) read=1.178e+07 dist=3.827e+06 mean=461ms max=1310ms mem=0.0MB
+READ_WORKERS=32
+knob= 16384 recall=0.9920 cost=1.328e+07 (10log=71.23) read=1.178e+07 dist=3.827e+06 mean=506ms max=1076ms mem=0.0MB
+
+=== 02:28:18 5. independent counter check
+    dist  exact re-rank (256 B each)      1,024,000 bytes  (4,000 comparisons)
+
+ALL COUNTERS MATCH
+
+=== 02:28:21 6. cost breakdown for the explain page
+set 1234 ef=  480: recall=0.8200 cost=583468.118 (22s)
+set 1234 ef=  640: recall=0.8612 cost=731908.106 (22s)
+set 1234 ef=  960: recall=0.8962 cost=1028141.279 (26s)
+set 1234 ef= 1920: recall=0.9466 cost=1902826.011 (36s)
+set 1234 ef= 3584: recall=0.9724 cost=3415838.871 (51s)
+set 1234 ef= 8192: recall=0.9902 cost=7573410.556 (99s)
+set 1234 ef=16384: recall=0.9958 cost=13272267.846 (180s)
+set 777 ef=  480: recall=0.8142 cost=584544.867 (24s)
+set 777 ef=  640: recall=0.8550 cost=734015.135 (22s)
+set 777 ef=  960: recall=0.9004 cost=1031357.115 (26s)
+set 777 ef= 1920: recall=0.9474 cost=1906329.247 (36s)
+set 777 ef= 3584: recall=0.9690 cost=3415639.309 (50s)
+set 777 ef= 8192: recall=0.9904 cost=7570563.384 (100s)
+set 777 ef=16384: recall=0.9950 cost=13266835.750 (169s)
+wrote D:\Projects\ADB\Project 2026 Student Version\explain_animation\retrieve\cost_data.js
+
+=== 02:42:43 7. beam trace of question 169
+TOTAL {'opened': 3879, 'roads': 124128, 'empty': 0, 'seen': 72649, 'dup': 5999, 'new': 45480, 'dropped_opened': 295} rounds 40 final list 3584 all opened True
+
+=== 02:42:44 DONE

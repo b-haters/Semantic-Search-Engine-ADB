@@ -1,32 +1,35 @@
 """
-vec_db.py  --  HNSW-style on-disk graph index with inline PQ codes
+vec_db.py  --  HNSW-style on-disk graph index with PQ codes
                (Advanced Database Systems project 2026, semantic search)
 
 The file is self-contained: it needs only NumPy, SciPy and the standard library.
 
 Index (one folder, default "<database file name without .dat>_hnsw_index")
 ---------------------------------------------------------------------------
-  layer0.bin    N blocks, one per database row (row number = vector id):
-                  D0 x int32 neighbour ids | D0 x M uint8 PQ codes of those neighbours
+  layer0_<p>.bin  layer 0, split into files of PART_NODES nodes (each under 2 GB):
+                  one block per database row (row number = vector id):
+                  D0 x int32 neighbour ids
+  codes.bin     N x M uint8: the PQ code of every database row, stored once
   layer<l>.bin  (l >= 1) one block per node of the upper layer l:
                   int32 row of the same node in layer l-1 | D1 x int32 neighbour rows
                   | D1 x M uint8 PQ codes of those neighbours
   top.bin       the smallest layer as a flat list: int32 row in the highest graph layer
                   | M uint8 PQ code
   codebook.bin  PQ codebooks, M x 256 x (64/M) float32 (64 KB)
-  meta.bin      int32 [M, D0, D1, number of graph layers]
+  meta.bin      int32 [M, D0, D1, number of graph layers, PART_NODES]
 
-Storing every neighbour's 16-byte PQ code inside the node's block means that one
-step of the search is ONE small read plus D cheap code comparisons, instead of D
-random reads of 256-byte vectors.
+Layer 0 keeps only ids and every code is stored once in codes.bin, so the 20M index
+is about 3.1 GB. A search step reads the blocks of the nodes it expands, then the
+codes of the neighbours it has NOT seen before (already-seen neighbours cost
+nothing), and compares those codes with the query.
 
 Query  (second parameter = ef = beam width of the search on layer 0)
 ---------------------------------------------------------------------
   1. read meta.bin and codebook.bin, build the query's 16 x 256 PQ lookup table
   2. score the top list, then walk greedily down the upper layers to an entry node
   3. batched beam search on layer 0: keep the best ef nodes, repeatedly expand the
-     best not-yet-expanded ones (read their blocks, score their neighbours' codes)
-     until every node in the list has been expanded
+     best not-yet-expanded ones (read their blocks, read and score the codes of
+     their new neighbours) until every node in the list has been expanded
   4. read the float32 rows of the best R = clamp(ef/2, 50, 4000) from the database
      file and re-rank them exactly (float64 dot product, ties -> lowest id)
 
@@ -58,6 +61,7 @@ INDEX_SUFFIX = "_hnsw_index"   # default index folder = <database path without .
 M = 16                  # PQ code bytes per vector (16 sub-vectors of 4 dims)
 KS = 256                # codewords per PQ sub-space (one byte)
 D0 = 32                 # neighbours per node in layer 0
+PART_NODES = 10_000_000 # layer-0 nodes per file (keeps every index file under 2 GB)
 D1 = 16                 # neighbours per node in the upper layers
 LEVEL_RATIO = 32        # layer l+1 holds a random 1/LEVEL_RATIO of layer l
 TOP_MAX = 2000          # stop adding layers once a layer has at most this many nodes
@@ -78,7 +82,7 @@ ELEMENT_BUDGET = 1 << 25    # max floats in one (rows x centroids) score block (
 # ---- query settings (all derived from the knob ef) ----
 BATCH_DIV = 32          # nodes expanded per beam step = clamp(ef // BATCH_DIV, 1, BATCH_MAX)
 BATCH_MAX = 256
-READ_WORKERS = 8        # threads issuing block reads in parallel (SSD queue depth)
+READ_WORKERS = 4        # threads issuing small reads in parallel (more threads only add lock contention)
 R_FRAC = 0.5            # exact re-rank shortlist R = clamp(R_FRAC * ef, R_MIN, R_MAX)
 R_MIN = 50
 R_MAX = 4000
@@ -143,30 +147,33 @@ class _QueryIO:
         so that the SSD serves many requests at once. Returns a
         (len(index), item_bytes) uint8 array; counts exactly the bytes read."""
         index = np.asarray(index, dtype=np.int64)
-        out = np.empty((len(index), item_bytes), dtype=np.uint8)
+        out = np.empty(len(index) * item_bytes, dtype=np.uint8)
         if len(index) == 0:
-            return out
+            return out.reshape(0, item_bytes)
+        offsets = (index * item_bytes).tolist()
+        view = memoryview(out)
 
-        def work(rows):
+        def work(a, b):
             got = 0
             with open(path, "rb", buffering=0) as f:
-                for r in rows.tolist():
-                    f.seek(int(index[r]) * item_bytes)
-                    n = f.readinto(memoryview(out[r]))
+                seek, readinto = f.seek, f.readinto
+                for r in range(a, b):
+                    n = readinto(view[r * item_bytes:(r + 1) * item_bytes]) if seek(offsets[r]) >= 0 else 0
                     if n != item_bytes:
                         raise IOError(f"short read from {path}")
                     got += n
             return got
 
-        parts = np.array_split(np.arange(len(index)), min(self._workers, len(index)))
-        if len(parts) == 1:
-            got = work(parts[0])
+        k = min(self._workers, len(index))
+        bounds = [len(index) * i // k for i in range(k + 1)]
+        if k == 1:
+            got = work(0, len(index))
         else:
             if self._pool is None:
                 self._pool = ThreadPoolExecutor(max_workers=self._workers)
-            got = sum(self._pool.map(work, parts))
+            got = sum(self._pool.map(work, bounds[:-1], bounds[1:]))
         self.bytes_read += got
-        return out
+        return out.reshape(-1, item_bytes)
 
     def dist(self, n, bytes_each):
         """n similarity computations, each using `bytes_each` bytes of vector data."""
@@ -539,26 +546,36 @@ class VecDB:
             log(f"layer {l}: building graph on {len(gids):,} nodes, degree {D}")
             nbr = _build_graph(X if l == 0 else X[gids], D, tmp, f"l{l}", log)  # local rows
             deg_sum, deg_min = 0, D
-            with open(self._f(f"layer{l}.bin"), "wb") as f:
-                for s in range(0, len(gids), CHUNK):
-                    e = min(s + CHUNK, len(gids))
-                    nb = np.array(nbr[s:e])          # a copy: no view keeps the memmap open
-                    ok = nb >= 0
-                    nb_gid = np.where(ok, gids[np.maximum(nb, 0)], 0)
-                    c = codes[nb_gid]
-                    c[~ok] = 0
-                    parts = []
-                    if l > 0:   # row of the same node in the layer below
-                        below = np.searchsorted(layers[l - 1], gids[s:e]).astype(np.int32)
-                        parts.append(below[:, None].view(np.uint8))
-                    store = nb if l > 0 else np.where(ok, nb_gid, -1)
-                    parts.append(np.ascontiguousarray(store, dtype=np.int32).view(np.uint8))
-                    parts.append(c.reshape(e - s, -1))
-                    f.write(np.concatenate(parts, 1).tobytes())
-                    deg = ok.sum(1)
-                    deg_sum += int(deg.sum())
-                    deg_min = min(deg_min, int(deg.min()))
-            del nbr, nb, ok, nb_gid, c, parts, store
+            # layer 0 is split into files of PART_NODES nodes (each under 2 GB);
+            # an upper layer is one file
+            step = PART_NODES if l == 0 else len(gids)
+            for p in range(0, len(gids), step):
+                name = f"layer0_{p // step}.bin" if l == 0 else f"layer{l}.bin"
+                with open(self._f(name), "wb") as f:
+                    for s in range(p, min(p + step, len(gids)), CHUNK):
+                        e = min(s + CHUNK, p + step, len(gids))
+                        nb = np.array(nbr[s:e])      # a copy: no view keeps the memmap open
+                        ok = nb >= 0
+                        if l == 0:
+                            # layer 0 block: D neighbour ids only (codes are in codes.bin)
+                            f.write(np.where(ok, nb, -1).astype(np.int32).tobytes())
+                        else:
+                            # upper block: row in the layer below | D neighbour rows
+                            #              | D neighbour PQ codes
+                            c = codes[np.where(ok, gids[np.maximum(nb, 0)], 0)]
+                            c[~ok] = 0
+                            below = np.searchsorted(layers[l - 1], gids[s:e]).astype(np.int32)
+                            f.write(np.concatenate([
+                                below[:, None].view(np.uint8),
+                                np.ascontiguousarray(nb, dtype=np.int32).view(np.uint8),
+                                c.reshape(e - s, -1)], 1).tobytes())
+                        deg = ok.sum(1)
+                        deg_sum += int(deg.sum())
+                        deg_min = min(deg_min, int(deg.min()))
+            if l == 0:
+                codes.tofile(self._f("codes.bin"))   # the PQ code of every row, once
+            del nbr
+            nb = ok = None
             gc.collect()                     # Windows cannot delete a file that is still mapped
             for name in os.listdir(tmp):
                 if name.startswith(f"l{l}_"):
@@ -570,7 +587,7 @@ class VecDB:
         below = np.searchsorted(layers[n_graph - 1], top).astype(np.int32)
         with open(self._f("top.bin"), "wb") as f:
             f.write(np.concatenate([below[:, None].view(np.uint8), codes[top]], 1).tobytes())
-        np.array([M, D0, D1, n_graph], dtype=np.int32).tofile(self._f("meta.bin"))
+        np.array([M, D0, D1, n_graph, PART_NODES], dtype=np.int32).tofile(self._f("meta.bin"))
         del X
         os.rmdir(tmp)
         log(f"done; top list {len(top)} nodes")
@@ -607,7 +624,7 @@ class VecDB:
 
         with _QueryIO(READ_WORKERS) as io:
             # 1. meta data, codebook, lookup table
-            m, d0, d1, n_graph = (int(v) for v in io.read_all(self._f("meta.bin"), np.int32))
+            m, d0, d1, n_graph, part = (int(v) for v in io.read_all(self._f("meta.bin"), np.int32))
             cb = io.read_all(self._f("codebook.bin"), np.float32).reshape(m, KS, -1)
             table = _pq_lut(q, cb)
             io.dist(m * KS, cb.shape[2] * FLOAT32_ELEMENT_SIZE)
@@ -641,9 +658,9 @@ class VecDB:
             # `batch` not-yet-expanded nodes; the search ends when every node in the
             # list has been expanded (HNSW's stop rule: no unexpanded candidate is
             # better than the worst kept result).
-            blk0 = d0 * 4 + d0 * m
+            blk0 = d0 * 4                                       # D0 neighbour ids
             batch = min(BATCH_MAX, max(1, ef // BATCH_DIV))
-            path0 = self._f("layer0.bin")
+            codes_path = self._f("codes.bin")
             visited = np.zeros(n, dtype=bool)                   # 1 byte per row, this query only
             visited[cur] = True
             res_id = np.array([cur], dtype=np.int64)
@@ -655,16 +672,17 @@ class VecDB:
                     break
                 pick = _top_n(np.where(res_x, -np.inf, res_s), min(batch, n_open))
                 res_x[pick] = True
-                blocks = io.gather(path0, np.sort(res_id[pick]), blk0)
-                nb = blocks[:, :d0 * 4].copy().view(np.int32).reshape(-1)
-                codes = blocks[:, d0 * 4:].reshape(-1, m)
-                ok = nb >= 0
-                ok[ok] = ~visited[nb[ok]]
-                new, first = np.unique(nb[ok], return_index=True)   # dedupe within the batch
+                ids = np.sort(res_id[pick])
+                nb = np.concatenate([                           # one gather per part file
+                    io.gather(self._f(f"layer0_{p}.bin"), ids[ids // part == p] - p * part, blk0)
+                    for p in np.unique(ids // part)]).view(np.int32).reshape(-1)
+                nb = nb[nb >= 0]
+                new = np.unique(nb[~visited[nb]])               # sorted, dedupe within the batch
                 if len(new) == 0:
                     continue
                 visited[new] = True
-                sc = _pq_scores(codes[ok][first], table)
+                # read the PQ codes of the new neighbours only
+                sc = _pq_scores(io.gather(codes_path, new, m), table)
                 io.dist(len(sc), m)
                 res_id = np.concatenate([res_id, new])
                 res_s = np.concatenate([res_s, sc])

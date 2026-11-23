@@ -1,0 +1,61 @@
+
+=== 12:23:20 0. keep the 13 GB-format results of the new dataset
+
+=== 12:23:20 1. self-test of the root vec_db.py (random 30k rows)
+ef=16    recall=0.266  cost/query=138,043  (16.7 ms/query)
+ef=64    recall=0.600  cost/query=186,422  (28.8 ms/query)
+ef=256   recall=0.938  cost/query=335,660  (43.6 ms/query)
+ef=1024  recall=1.000  cost/query=801,948  (67.8 ms/query)
+
+=== 12:23:38 2. final benchmark, both sets, cold start
+== reference on OpenSubtitles_en_20M, queries 1234 (500) ==
+knob=   480 recall=0.8200 cost=4.077e+05 (10log=56.10) read=3.135e+05 dist=2.410e+05 mean=104ms max=232ms mem=20.0MB
+knob=   640 recall=0.8612 cost=4.979e+05 (10log=56.97) read=3.845e+05 dist=2.903e+05 mean=93ms max=170ms mem=20.1MB
+knob=   960 recall=0.8962 cost=6.772e+05 (10log=58.31) read=5.257e+05 dist=3.880e+05 mean=113ms max=186ms mem=20.2MB
+knob=  1920 recall=0.9466 cost=1.207e+06 (10log=60.82) read=9.425e+05 dist=6.770e+05 mean=171ms max=273ms mem=20.6MB
+knob=  3584 recall=0.9724 cost=2.123e+06 (10log=63.27) read=1.663e+06 dist=1.177e+06 mean=278ms max=663ms mem=21.3MB
+knob=  8192 recall=0.9902 cost=4.620e+06 (10log=66.65) read=3.631e+06 dist=2.532e+06 mean=514ms max=1126ms mem=23.0MB
+knob= 16384 recall=0.9958 cost=7.476e+06 (10log=68.74) read=5.976e+06 dist=3.840e+06 mean=894ms max=1848ms mem=23.3MB
+best 7-target score = 60.937  0.75:56.1  0.8:56.1  0.85:57.0  0.9:60.8  0.95:63.3  0.98:66.6  0.99:66.6
+process peak memory so far = 82 MB
+== reference on OpenSubtitles_en_20M, queries 777 (500) ==
+knob=   480 recall=0.8142 cost=4.061e+05 (10log=56.09) read=3.125e+05 dist=2.396e+05 mean=84ms max=150ms mem=20.0MB
+knob=   640 recall=0.8550 cost=4.964e+05 (10log=56.96) read=3.836e+05 dist=2.888e+05 mean=88ms max=152ms mem=20.1MB
+knob=   960 recall=0.9004 cost=6.748e+05 (10log=58.29) read=5.241e+05 dist=3.857e+05 mean=107ms max=180ms mem=20.2MB
+knob=  1920 recall=0.9474 cost=1.201e+06 (10log=60.79) read=9.382e+05 dist=6.716e+05 mean=164ms max=259ms mem=20.6MB
+knob=  3584 recall=0.9690 cost=2.111e+06 (10log=63.24) read=1.655e+06 dist=1.167e+06 mean=260ms max=407ms mem=21.3MB
+knob=  8192 recall=0.9904 cost=4.601e+06 (10log=66.63) read=3.618e+06 dist=2.518e+06 mean=507ms max=727ms mem=23.0MB
+knob= 16384 recall=0.9950 cost=7.452e+06 (10log=68.72) read=5.959e+06 dist=3.822e+06 mean=887ms max=1764ms mem=23.3MB
+best 7-target score = 60.561  0.75:56.1  0.8:56.1  0.85:57.0  0.9:58.3  0.95:63.2  0.98:66.6  0.99:66.6
+process peak memory so far = 82 MB
+
+=== 13:07:47 3. cold-cache timing (ef=16384, 150 queries) with 4 and 8 reader threads
+READ_WORKERS=4
+knob= 16384 recall=0.9920 cost=7.461e+06 (10log=68.73) read=5.966e+06 dist=3.827e+06 mean=968ms max=2005ms mem=0.0MB
+READ_WORKERS=8
+knob= 16384 recall=0.9920 cost=7.461e+06 (10log=68.73) read=5.966e+06 dist=3.827e+06 mean=1301ms max=2582ms mem=0.0MB
+
+=== 13:13:43 4. independent counter check
+ALL COUNTERS MATCH
+
+=== 13:13:53 5. cost breakdown for the explain page
+set 1234 ef=  480: recall=0.8200 cost=407699.863 (43s)
+set 1234 ef=  640: recall=0.8612 cost=497927.466 (46s)
+set 1234 ef=  960: recall=0.8962 cost=677232.671 (55s)
+set 1234 ef= 1920: recall=0.9466 cost=1206939.003 (82s)
+set 1234 ef= 3584: recall=0.9724 cost=2122683.127 (134s)
+set 1234 ef= 8192: recall=0.9902 cost=4619682.972 (255s)
+set 1234 ef=16384: recall=0.9958 cost=7476008.038 (439s)
+set 777 ef=  480: recall=0.8142 cost=406071.235 (43s)
+set 777 ef=  640: recall=0.8550 cost=496392.671 (45s)
+set 777 ef=  960: recall=0.9004 cost=674789.627 (55s)
+set 777 ef= 1920: recall=0.9474 cost=1200508.671 (82s)
+set 777 ef= 3584: recall=0.9690 cost=2110627.342 (138s)
+set 777 ef= 8192: recall=0.9904 cost=4601285.368 (258s)
+set 777 ef=16384: recall=0.9950 cost=7452450.854 (446s)
+wrote D:\Projects\ADB\Project 2026 Student Version\explain_animation\retrieve\cost_data.js
+
+=== 13:49:13 6. beam trace of question 169
+TOTAL {'opened': 3879, 'roads': 124128, 'empty': 0, 'seen': 72649, 'dup': 5999, 'new': 45480, 'dropped_opened': 295} rounds 40 final list 3584 all opened True
+
+=== 13:49:14 DONE

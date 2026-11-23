@@ -1,0 +1,29 @@
+[hnsw build    259s] PQ codes ready
+[hnsw build    259s] layer sizes [20000000, 625000, 19531, 610]
+[hnsw build    259s] layer 0: building graph on 20,000,000 nodes, degree 32
+[hnsw build   3306s]   forward edges: pass 1/7 done (654s)
+[hnsw build   3645s]   forward edges: pass 2/7 done (993s)
+[hnsw build   3955s]   forward edges: pass 3/7 done (1303s)
+[hnsw build   4339s]   forward edges: pass 4/7 done (1688s)
+[hnsw build   4692s]   forward edges: pass 5/7 done (2040s)
+[hnsw build   4998s]   forward edges: pass 6/7 done (2346s)
+[hnsw build   5312s]   forward edges: pass 7/7 done (2660s)
+[hnsw build   5455s]   reverse edges collected
+[hnsw build   7856s]   union pruned
+[hnsw build   7871s] layer 0 written; mean degree 32.0, min 32
+[hnsw build   7871s] layer 1: building graph on 625,000 nodes, degree 16
+[hnsw build   7937s]   forward edges: pass 1/1 done (59s)
+[hnsw build   7940s]   reverse edges collected
+[hnsw build   7964s]   union pruned
+[hnsw build   7966s] layer 1 written; mean degree 16.0, min 16
+[hnsw build   7966s] layer 2: building graph on 19,531 nodes, degree 16
+[hnsw build   7967s]   forward edges: pass 1/1 done (2s)
+[hnsw build   7968s]   reverse edges collected
+[hnsw build   7968s]   union pruned
+[hnsw build   7968s] layer 2 written; mean degree 16.0, min 16
+[hnsw build   7969s] done; top list 610 nodes
+[build] 7969s, peak traced memory 4860 MB
+== reference on OpenSubtitles_en_20M, queries 1234 (50) ==
+knob=  3584 recall=0.9500 cost=2.112e+06 (10log=63.25) read=1.656e+06 dist=1.167e+06 mean=276ms max=435ms mem=0.0MB
+best 7-target score = 73.326  0.75:63.2  0.8:63.2  0.85:63.2  0.9:63.2  0.95:63.2  0.98:98.5  0.99:98.5
+process peak memory so far = 8090 MB

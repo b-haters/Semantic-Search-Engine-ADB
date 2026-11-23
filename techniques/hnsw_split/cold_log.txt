@@ -1,0 +1,6 @@
+READ_WORKERS=8
+knob= 16384 recall=0.9920 cost=7.461e+06 (10log=68.73) read=5.966e+06 dist=3.827e+06 mean=1713ms max=2934ms mem=0.0MB
+READ_WORKERS=16
+knob= 16384 recall=0.9920 cost=7.461e+06 (10log=68.73) read=5.966e+06 dist=3.827e+06 mean=1867ms max=3011ms mem=0.0MB
+READ_WORKERS=32
+knob= 16384 recall=0.9920 cost=7.461e+06 (10log=68.73) read=5.966e+06 dist=3.827e+06 mean=2031ms max=2919ms mem=0.0MB

@@ -21,7 +21,7 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB = os.path.join(ROOT, "OpenSubtitles_en_20M_emb_64.dat")
 C = 100
-STAGES = ["meta", "codebook", "top", "highway", "layer0", "rerank"]
+STAGES = ["meta", "codebook", "top", "highway", "layer0", "codes", "rerank"]
 
 
 def load_vec_db():
@@ -51,8 +51,10 @@ def stage_of(path):
         return "codebook"
     if name == "top.bin":
         return "top"
-    if name == "layer0.bin":
+    if name.startswith("layer0_"):      # layer0_0.bin, layer0_1.bin, ...
         return "layer0"
+    if name == "codes.bin":
+        return "codes"
     if name.startswith("layer"):
         return "highway"
     return "rerank"                      # the database file
