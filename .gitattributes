@@ -1,0 +1,2 @@
+# the submitted index (3.09 GB, no file over 1.28 GB) is stored with Git LFS
+OpenSubtitles_en_20M_emb_64_hnsw_index/*.bin filter=lfs diff=lfs merge=lfs -text
