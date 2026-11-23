@@ -30,7 +30,7 @@ Query  (second parameter = ef = beam width of the search on layer 0)
   3. batched beam search on layer 0: keep the best ef nodes, repeatedly expand the
      best not-yet-expanded ones (read their blocks, read and score the codes of
      their new neighbours) until every node in the list has been expanded
-  4. read the float32 rows of the best R = clamp(ef/2, 50, 4000) from the database
+  4. read the float32 rows of the best R = clamp(ef/2, 50, 8000) from the database
      file and re-rank them exactly (float64 dot product, ties -> lowest id)
 
 Submitted knob values (ef): 480, 640, 960, 1920, 3584, 8192, 16384
@@ -85,7 +85,7 @@ BATCH_MAX = 256
 READ_WORKERS = 4        # threads issuing small reads in parallel (more threads only add lock contention)
 R_FRAC = 0.5            # exact re-rank shortlist R = clamp(R_FRAC * ef, R_MIN, R_MAX)
 R_MIN = 50
-R_MAX = 4000
+R_MAX = 8000
 
 
 # ======================================================================
@@ -605,7 +605,7 @@ class VecDB:
         ef    : the TUNABLE parameter (2nd parameter) = beam width of the search on
                 layer 0, i.e. how many candidate nodes the search keeps. Larger ef
                 explores more of the graph and re-ranks more candidates
-                (R = clamp(ef/2, 50, 4000)): higher recall, higher cost.
+                (R = clamp(ef/2, 50, 8000)): higher recall, higher cost.
         top_k : number of neighbours to return (3rd parameter, default 10)
 
         Counted comparisons (bytes_per_vector_compared):
@@ -776,7 +776,7 @@ if __name__ == "__main__":
     exact = demo_rows.astype(np.float64) @ Q.astype(np.float64).T
     truth = [list(np.lexsort((np.arange(len(demo_rows)), -exact[:, i]))[:10])
              for i in range(len(Q))]
-    for ef in (16, 64, 256, 1024):
+    for ef in (480, 640, 960, 1920, 3584, 8192, 16384):
         t0 = time.time()
         res, b, d = db.retrieve(Q, ef, 10)
         print(f"ef={ef:<5d} recall={recall_at_k(res, truth):.3f}  "
