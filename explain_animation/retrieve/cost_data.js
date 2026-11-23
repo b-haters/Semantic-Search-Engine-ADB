@@ -3,17 +3,20 @@ window.COST_DATA = {
  "db_rows": 20000000,
  "index_files": {
   "codebook.bin": 65536,
-  "layer0.bin": 12800000000,
+  "codes.bin": 320000000,
+  "layer0_0.bin": 1280000000,
+  "layer0_1.bin": 1280000000,
   "layer1.bin": 202500000,
   "layer2.bin": 6328044,
-  "meta.bin": 16,
+  "meta.bin": 20,
   "top.bin": 12200
  },
  "meta": [
   16,
   32,
   16,
-  3
+  3,
+  10000000
  ],
  "constants": {
   "C": 100,
@@ -29,18 +32,18 @@ window.COST_DATA = {
    {
     "ef": 480,
     "n_queries": 500,
-    "recall": 0.8144000000000001,
-    "bytes_read": 494837.976,
-    "dist_bytes": 243546.688,
-    "cost": 589973.4010000001,
-    "cost_min": 517939.5,
-    "cost_max": 927428.75,
+    "recall": 0.82,
+    "bytes_read": 313541.4,
+    "dist_bytes": 241045.664,
+    "cost": 407699.86250000005,
+    "cost_min": 289152.5,
+    "cost_max": 609186.5,
     "batch": 15,
     "R": 240,
     "mean": {
      "meta": {
       "reads": 1.0,
-      "bytes_read": 16.0
+      "bytes_read": 20.0
      },
      "codebook": {
       "reads": 1.0,
@@ -64,10 +67,14 @@ window.COST_DATA = {
       "bytes_each": 16
      },
      "layer0": {
-      "reads": 553.766,
-      "bytes_read": 354410.24,
-      "compares": 6614.644,
-      "dist_bytes": 105834.304,
+      "reads": 545.128,
+      "bytes_read": 69776.384
+     },
+     "codes": {
+      "reads": 6458.33,
+      "bytes_read": 103333.28,
+      "compares": 6458.33,
+      "dist_bytes": 103333.28,
       "bytes_each": 16
      },
      "rerank": {
@@ -79,795 +86,39 @@ window.COST_DATA = {
      }
     },
     "example": {
-     "query": 311,
+     "query": 307,
      "result": [
-      10613301,
-      19042237,
-      13361585,
-      4201604,
-      10854551,
-      10794325,
-      4191693,
-      4191684,
-      2553186,
-      9935844
+      19995846,
+      934694,
+      5740197,
+      12008798,
+      2816030,
+      6003503,
+      17945910,
+      16696429,
+      2670152,
+      8365283
      ],
      "truth": [
-      10613301,
-      19042237,
-      13361585,
-      4201604,
-      10854551,
-      10794325,
-      4191693,
-      4191684,
-      2553186,
-      9935846
-     ],
-     "recall": 0.9,
-     "bytes_read": 487044,
-     "dist_bytes": 263808,
-     "cost": 590094.0,
-     "stages": {
-      "meta": {
-       "reads": 1,
-       "bytes_read": 16
-      },
-      "codebook": {
-       "reads": 1,
-       "bytes_read": 65536,
-       "compares": 4096,
-       "dist_bytes": 65536,
-       "bytes_each": 16
-      },
-      "top": {
-       "reads": 1,
-       "bytes_read": 12200,
-       "compares": 610,
-       "dist_bytes": 9760,
-       "bytes_each": 16
-      },
-      "highway": {
-       "reads": 3,
-       "bytes_read": 972,
-       "compares": 48,
-       "dist_bytes": 768,
-       "bytes_each": 16
-      },
-      "layer0": {
-       "reads": 542,
-       "bytes_read": 346880,
-       "compares": 7894,
-       "dist_bytes": 126304,
-       "bytes_each": 16
-      },
-      "rerank": {
-       "reads": 240,
-       "bytes_read": 61440,
-       "compares": 240,
-       "dist_bytes": 61440,
-       "bytes_each": 256
-      }
-     }
-    },
-    "reported": 589973.4010000001
-   },
-   {
-    "ef": 640,
-    "n_queries": 500,
-    "recall": 0.8450000000000001,
-    "bytes_read": 624358.616,
-    "dist_bytes": 292967.296,
-    "cost": 738798.966,
-    "cost_min": 652635.75,
-    "cost_max": 1142155.0,
-    "batch": 20,
-    "R": 320,
-    "mean": {
-     "meta": {
-      "reads": 1.0,
-      "bytes_read": 16.0
-     },
-     "codebook": {
-      "reads": 1.0,
-      "bytes_read": 65536.0,
-      "compares": 4096.0,
-      "dist_bytes": 65536.0,
-      "bytes_each": 16
-     },
-     "top": {
-      "reads": 1.0,
-      "bytes_read": 12200.0,
-      "compares": 610.0,
-      "dist_bytes": 9760.0,
-      "bytes_each": 16
-     },
-     "highway": {
-      "reads": 3.814,
-      "bytes_read": 1235.736,
-      "compares": 61.024,
-      "dist_bytes": 976.384,
-      "bytes_each": 16
-     },
-     "layer0": {
-      "reads": 724.142,
-      "bytes_read": 463450.88,
-      "compares": 8423.432,
-      "dist_bytes": 134774.912,
-      "bytes_each": 16
-     },
-     "rerank": {
-      "reads": 320.0,
-      "bytes_read": 81920.0,
-      "compares": 320.0,
-      "dist_bytes": 81920.0,
-      "bytes_each": 256
-     }
-    },
-    "example": {
-     "query": 315,
-     "result": [
-      15848805,
-      7093717,
-      6942763,
-      8159524,
-      3469380,
-      7093718,
-      16205748,
-      3041648,
-      15498898,
-      1048433
-     ],
-     "truth": [
-      15848805,
-      7093717,
-      6942763,
-      8159524,
-      3469380,
-      7093718,
-      16205748,
-      3469379,
-      2703227,
-      13125639
+      19995846,
+      934694,
+      5740197,
+      12008798,
+      11179378,
+      2816030,
+      6003503,
+      11927185,
+      17945910,
+      6003708
      ],
      "recall": 0.7,
-     "bytes_read": 607372,
-     "dist_bytes": 337040,
-     "cost": 739028.25,
+     "bytes_read": 311556,
+     "dist_bytes": 246096,
+     "cost": 407687.25,
      "stages": {
       "meta": {
        "reads": 1,
-       "bytes_read": 16
-      },
-      "codebook": {
-       "reads": 1,
-       "bytes_read": 65536,
-       "compares": 4096,
-       "dist_bytes": 65536,
-       "bytes_each": 16
-      },
-      "top": {
-       "reads": 1,
-       "bytes_read": 12200,
-       "compares": 610,
-       "dist_bytes": 9760,
-       "bytes_each": 16
-      },
-      "highway": {
-       "reads": 5,
-       "bytes_read": 1620,
-       "compares": 80,
-       "dist_bytes": 1280,
-       "bytes_each": 16
-      },
-      "layer0": {
-       "reads": 697,
-       "bytes_read": 446080,
-       "compares": 11159,
-       "dist_bytes": 178544,
-       "bytes_each": 16
-      },
-      "rerank": {
-       "reads": 320,
-       "bytes_read": 81920,
-       "compares": 320,
-       "dist_bytes": 81920,
-       "bytes_each": 256
-      }
-     }
-    },
-    "reported": 738798.966
-   },
-   {
-    "ef": 960,
-    "n_queries": 500,
-    "recall": 0.8904,
-    "bytes_read": 881216.216,
-    "dist_bytes": 390573.28,
-    "cost": 1033783.9035,
-    "cost_min": 924075.75,
-    "cost_max": 1343765.5,
-    "batch": 30,
-    "R": 480,
-    "mean": {
-     "meta": {
-      "reads": 1.0,
-      "bytes_read": 16.0
-     },
-     "codebook": {
-      "reads": 1.0,
-      "bytes_read": 65536.0,
-      "compares": 4096.0,
-      "dist_bytes": 65536.0,
-      "bytes_each": 16
-     },
-     "top": {
-      "reads": 1.0,
-      "bytes_read": 12200.0,
-      "compares": 610.0,
-      "dist_bytes": 9760.0,
-      "bytes_each": 16
-     },
-     "highway": {
-      "reads": 3.814,
-      "bytes_read": 1235.736,
-      "compares": 61.024,
-      "dist_bytes": 976.384,
-      "bytes_each": 16
-     },
-     "layer0": {
-      "reads": 1061.482,
-      "bytes_read": 679348.48,
-      "compares": 11963.806,
-      "dist_bytes": 191420.896,
-      "bytes_each": 16
-     },
-     "rerank": {
-      "reads": 480.0,
-      "bytes_read": 122880.0,
-      "compares": 480.0,
-      "dist_bytes": 122880.0,
-      "bytes_each": 256
-     }
-    },
-    "example": {
-     "query": 323,
-     "result": [
-      12816278,
-      13020789,
-      16638361,
-      7563060,
-      13020792,
-      10966585,
-      12944411,
-      17440987,
-      10819680,
-      1634459
-     ],
-     "truth": [
-      12816278,
-      13020789,
-      16638361,
-      7563060,
-      13020792,
-      10966585,
-      12944411,
-      17440987,
-      10819680,
-      1634459
-     ],
-     "recall": 1.0,
-     "bytes_read": 910724,
-     "dist_bytes": 314528,
-     "cost": 1033586.5,
-     "stages": {
-      "meta": {
-       "reads": 1,
-       "bytes_read": 16
-      },
-      "codebook": {
-       "reads": 1,
-       "bytes_read": 65536,
-       "compares": 4096,
-       "dist_bytes": 65536,
-       "bytes_each": 16
-      },
-      "top": {
-       "reads": 1,
-       "bytes_read": 12200,
-       "compares": 610,
-       "dist_bytes": 9760,
-       "bytes_each": 16
-      },
-      "highway": {
-       "reads": 3,
-       "bytes_read": 972,
-       "compares": 48,
-       "dist_bytes": 768,
-       "bytes_each": 16
-      },
-      "layer0": {
-       "reads": 1108,
-       "bytes_read": 709120,
-       "compares": 7224,
-       "dist_bytes": 115584,
-       "bytes_each": 16
-      },
-      "rerank": {
-       "reads": 480,
-       "bytes_read": 122880,
-       "compares": 480,
-       "dist_bytes": 122880,
-       "bytes_each": 256
-      }
-     }
-    },
-    "reported": 1033783.9035
-   },
-   {
-    "ef": 1920,
-    "n_queries": 500,
-    "recall": 0.938,
-    "bytes_read": 1646749.656,
-    "dist_bytes": 679679.872,
-    "cost": 1912249.606,
-    "cost_min": 1720995.75,
-    "cost_max": 2646844.25,
-    "batch": 60,
-    "R": 960,
-    "mean": {
-     "meta": {
-      "reads": 1.0,
-      "bytes_read": 16.0
-     },
-     "codebook": {
-      "reads": 1.0,
-      "bytes_read": 65536.0,
-      "compares": 4096.0,
-      "dist_bytes": 65536.0,
-      "bytes_each": 16
-     },
-     "top": {
-      "reads": 1.0,
-      "bytes_read": 12200.0,
-      "compares": 610.0,
-      "dist_bytes": 9760.0,
-      "bytes_each": 16
-     },
-     "highway": {
-      "reads": 3.814,
-      "bytes_read": 1235.736,
-      "compares": 61.024,
-      "dist_bytes": 976.384,
-      "bytes_each": 16
-     },
-     "layer0": {
-      "reads": 2065.628,
-      "bytes_read": 1322001.92,
-      "compares": 22352.968,
-      "dist_bytes": 357647.488,
-      "bytes_each": 16
-     },
-     "rerank": {
-      "reads": 960.0,
-      "bytes_read": 245760.0,
-      "compares": 960.0,
-      "dist_bytes": 245760.0,
-      "bytes_each": 256
-     }
-    },
-    "example": {
-     "query": 473,
-     "result": [
-      9913503,
-      7004931,
-      7488840,
-      9981955,
-      7932889,
-      10090595,
-      2050231,
-      12816827,
-      10913877,
-      12738286
-     ],
-     "truth": [
-      9913503,
-      7004931,
-      7488840,
-      9981955,
-      7932889,
-      10090595,
-      2050231,
-      12816827,
-      10913877,
-      12738286
-     ],
-     "recall": 1.0,
-     "bytes_read": 1608008,
-     "dist_bytes": 778144,
-     "cost": 1911970.5,
-     "stages": {
-      "meta": {
-       "reads": 1,
-       "bytes_read": 16
-      },
-      "codebook": {
-       "reads": 1,
-       "bytes_read": 65536,
-       "compares": 4096,
-       "dist_bytes": 65536,
-       "bytes_each": 16
-      },
-      "top": {
-       "reads": 1,
-       "bytes_read": 12200,
-       "compares": 610,
-       "dist_bytes": 9760,
-       "bytes_each": 16
-      },
-      "highway": {
-       "reads": 4,
-       "bytes_read": 1296,
-       "compares": 64,
-       "dist_bytes": 1024,
-       "bytes_each": 16
-      },
-      "layer0": {
-       "reads": 2005,
-       "bytes_read": 1283200,
-       "compares": 28504,
-       "dist_bytes": 456064,
-       "bytes_each": 16
-      },
-      "rerank": {
-       "reads": 960,
-       "bytes_read": 245760,
-       "compares": 960,
-       "dist_bytes": 245760,
-       "bytes_each": 256
-      }
-     }
-    },
-    "reported": 1912249.606
-   },
-   {
-    "ef": 3584,
-    "n_queries": 500,
-    "recall": 0.9673999999999999,
-    "bytes_read": 2971287.256,
-    "dist_bytes": 1180898.048,
-    "cost": 3432575.556,
-    "cost_min": 3118475.25,
-    "cost_max": 3880955.25,
-    "batch": 112,
-    "R": 1792,
-    "mean": {
-     "meta": {
-      "reads": 1.0,
-      "bytes_read": 16.0
-     },
-     "codebook": {
-      "reads": 1.0,
-      "bytes_read": 65536.0,
-      "compares": 4096.0,
-      "dist_bytes": 65536.0,
-      "bytes_each": 16
-     },
-     "top": {
-      "reads": 1.0,
-      "bytes_read": 12200.0,
-      "compares": 610.0,
-      "dist_bytes": 9760.0,
-      "bytes_each": 16
-     },
-     "highway": {
-      "reads": 3.814,
-      "bytes_read": 1235.736,
-      "compares": 61.024,
-      "dist_bytes": 976.384,
-      "bytes_each": 16
-     },
-     "layer0": {
-      "reads": 3802.418,
-      "bytes_read": 2433547.52,
-      "compares": 40367.104,
-      "dist_bytes": 645873.664,
-      "bytes_each": 16
-     },
-     "rerank": {
-      "reads": 1792.0,
-      "bytes_read": 458752.0,
-      "compares": 1792.0,
-      "dist_bytes": 458752.0,
-      "bytes_each": 256
-     }
-    },
-    "example": {
-     "query": 169,
-     "result": [
-      18850652,
-      5168178,
-      811124,
-      1747773,
-      13935913,
-      5177158,
-      18777398,
-      4849311,
-      13935296,
-      17885035
-     ],
-     "truth": [
-      18850652,
-      5168178,
-      811124,
-      1747773,
-      13935913,
-      5177158,
-      18777398,
-      4849311,
-      13935296,
-      17885035
-     ],
-     "recall": 1.0,
-     "bytes_read": 2940684,
-     "dist_bytes": 1259968,
-     "cost": 3432859.0,
-     "stages": {
-      "meta": {
-       "reads": 1,
-       "bytes_read": 16
-      },
-      "codebook": {
-       "reads": 1,
-       "bytes_read": 65536,
-       "compares": 4096,
-       "dist_bytes": 65536,
-       "bytes_each": 16
-      },
-      "top": {
-       "reads": 1,
-       "bytes_read": 12200,
-       "compares": 610,
-       "dist_bytes": 9760,
-       "bytes_each": 16
-      },
-      "highway": {
-       "reads": 5,
-       "bytes_read": 1620,
-       "compares": 80,
-       "dist_bytes": 1280,
-       "bytes_each": 16
-      },
-      "layer0": {
-       "reads": 3754,
-       "bytes_read": 2402560,
-       "compares": 45290,
-       "dist_bytes": 724640,
-       "bytes_each": 16
-      },
-      "rerank": {
-       "reads": 1792,
-       "bytes_read": 458752,
-       "compares": 1792,
-       "dist_bytes": 458752,
-       "bytes_each": 256
-      }
-     }
-    },
-    "reported": 3432575.556
-   },
-   {
-    "ef": 8192,
-    "n_queries": 500,
-    "recall": 0.9886,
-    "bytes_read": 6607227.096,
-    "dist_bytes": 2537584.32,
-    "cost": 7598470.971,
-    "cost_min": 6971587.0,
-    "cost_max": 8299328.0,
-    "batch": 256,
-    "R": 4000,
-    "mean": {
-     "meta": {
-      "reads": 1.0,
-      "bytes_read": 16.0
-     },
-     "codebook": {
-      "reads": 1.0,
-      "bytes_read": 65536.0,
-      "compares": 4096.0,
-      "dist_bytes": 65536.0,
-      "bytes_each": 16
-     },
-     "top": {
-      "reads": 1.0,
-      "bytes_read": 12200.0,
-      "compares": 610.0,
-      "dist_bytes": 9760.0,
-      "bytes_each": 16
-     },
-     "highway": {
-      "reads": 3.814,
-      "bytes_read": 1235.736,
-      "compares": 61.024,
-      "dist_bytes": 976.384,
-      "bytes_each": 16
-     },
-     "layer0": {
-      "reads": 8600.374,
-      "bytes_read": 5504239.36,
-      "compares": 89831.996,
-      "dist_bytes": 1437311.936,
-      "bytes_each": 16
-     },
-     "rerank": {
-      "reads": 4000.0,
-      "bytes_read": 1024000.0,
-      "compares": 4000.0,
-      "dist_bytes": 1024000.0,
-      "bytes_each": 256
-     }
-    },
-    "example": {
-     "query": 186,
-     "result": [
-      13113169,
-      8621661,
-      8623425,
-      1210933,
-      8617840,
-      8614890,
-      8614851,
-      8620293,
-      15414887,
-      8620332
-     ],
-     "truth": [
-      13113169,
-      8621661,
-      8623425,
-      1210933,
-      8617840,
-      8614890,
-      8614851,
-      8620293,
-      15414887,
-      8620332
-     ],
-     "recall": 1.0,
-     "bytes_read": 6681920,
-     "dist_bytes": 2346288,
-     "cost": 7598438.75,
-     "stages": {
-      "meta": {
-       "reads": 1,
-       "bytes_read": 16
-      },
-      "codebook": {
-       "reads": 1,
-       "bytes_read": 65536,
-       "compares": 4096,
-       "dist_bytes": 65536,
-       "bytes_each": 16
-      },
-      "top": {
-       "reads": 1,
-       "bytes_read": 12200,
-       "compares": 610,
-       "dist_bytes": 9760,
-       "bytes_each": 16
-      },
-      "highway": {
-       "reads": 2,
-       "bytes_read": 648,
-       "compares": 32,
-       "dist_bytes": 512,
-       "bytes_each": 16
-      },
-      "layer0": {
-       "reads": 8718,
-       "bytes_read": 5579520,
-       "compares": 77905,
-       "dist_bytes": 1246480,
-       "bytes_each": 16
-      },
-      "rerank": {
-       "reads": 4000,
-       "bytes_read": 1024000,
-       "compares": 4000,
-       "dist_bytes": 1024000,
-       "bytes_each": 256
-      }
-     }
-    },
-    "reported": 7598470.971
-   },
-   {
-    "ef": 16384,
-    "n_queries": 500,
-    "recall": 0.9937999999999999,
-    "bytes_read": 11791312.856,
-    "dist_bytes": 3845578.304,
-    "cost": 13293491.881000001,
-    "cost_min": 12408334.25,
-    "cost_max": 14204111.75,
-    "batch": 256,
-    "R": 4000,
-    "mean": {
-     "meta": {
-      "reads": 1.0,
-      "bytes_read": 16.0
-     },
-     "codebook": {
-      "reads": 1.0,
-      "bytes_read": 65536.0,
-      "compares": 4096.0,
-      "dist_bytes": 65536.0,
-      "bytes_each": 16
-     },
-     "top": {
-      "reads": 1.0,
-      "bytes_read": 12200.0,
-      "compares": 610.0,
-      "dist_bytes": 9760.0,
-      "bytes_each": 16
-     },
-     "highway": {
-      "reads": 3.814,
-      "bytes_read": 1235.736,
-      "compares": 61.024,
-      "dist_bytes": 976.384,
-      "bytes_each": 16
-     },
-     "layer0": {
-      "reads": 16700.508,
-      "bytes_read": 10688325.12,
-      "compares": 171581.62,
-      "dist_bytes": 2745305.92,
-      "bytes_each": 16
-     },
-     "rerank": {
-      "reads": 4000.0,
-      "bytes_read": 1024000.0,
-      "compares": 4000.0,
-      "dist_bytes": 1024000.0,
-      "bytes_each": 256
-     }
-    },
-    "example": {
-     "query": 244,
-     "result": [
-      1242536,
-      17420617,
-      9031210,
-      9030674,
-      9030677,
-      9025572,
-      16172277,
-      14220325,
-      9030987,
-      9030622
-     ],
-     "truth": [
-      1242536,
-      17420617,
-      9031210,
-      9030674,
-      9030677,
-      9025572,
-      16172277,
-      14220325,
-      9030987,
-      9030622
-     ],
-     "recall": 1.0,
-     "bytes_read": 11648336,
-     "dist_bytes": 4211504,
-     "cost": 13293454.75,
-     "stages": {
-      "meta": {
-       "reads": 1,
-       "bytes_read": 16
+       "bytes_read": 20
       },
       "codebook": {
        "reads": 1,
@@ -891,138 +142,14 @@ window.COST_DATA = {
        "bytes_each": 16
       },
       "layer0": {
-       "reads": 16476,
-       "bytes_read": 10544640,
-       "compares": 194417,
-       "dist_bytes": 3110672,
-       "bytes_each": 16
+       "reads": 489,
+       "bytes_read": 62592
       },
-      "rerank": {
-       "reads": 4000,
-       "bytes_read": 1024000,
-       "compares": 4000,
-       "dist_bytes": 1024000,
-       "bytes_each": 256
-      }
-     }
-    },
-    "reported": 13293491.881000001
-   }
-  ],
-  "777": [
-   {
-    "ef": 480,
-    "n_queries": 500,
-    "recall": 0.8232,
-    "bytes_read": 489396.48,
-    "dist_bytes": 239293.6,
-    "cost": 582870.5425,
-    "cost_min": 514093.25,
-    "cost_max": 919334.5,
-    "batch": 15,
-    "R": 240,
-    "mean": {
-     "meta": {
-      "reads": 1.0,
-      "bytes_read": 16.0
-     },
-     "codebook": {
-      "reads": 1.0,
-      "bytes_read": 65536.0,
-      "compares": 4096.0,
-      "dist_bytes": 65536.0,
-      "bytes_each": 16
-     },
-     "top": {
-      "reads": 1.0,
-      "bytes_read": 12200.0,
-      "compares": 610.0,
-      "dist_bytes": 9760.0,
-      "bytes_each": 16
-     },
-     "highway": {
-      "reads": 3.92,
-      "bytes_read": 1270.08,
-      "compares": 62.72,
-      "dist_bytes": 1003.52,
-      "bytes_each": 16
-     },
-     "layer0": {
-      "reads": 545.21,
-      "bytes_read": 348934.4,
-      "compares": 6347.13,
-      "dist_bytes": 101554.08,
-      "bytes_each": 16
-     },
-     "rerank": {
-      "reads": 240.0,
-      "bytes_read": 61440.0,
-      "compares": 240.0,
-      "dist_bytes": 61440.0,
-      "bytes_each": 256
-     }
-    },
-    "example": {
-     "query": 271,
-     "result": [
-      12479155,
-      8458403,
-      12479156,
-      18832962,
-      7903530,
-      10245320,
-      8368266,
-      14087670,
-      8458404,
-      2235746
-     ],
-     "truth": [
-      12479155,
-      8458403,
-      12479156,
-      18832962,
-      7903530,
-      10245320,
-      8368266,
-      14087670,
-      8458404,
-      16581232
-     ],
-     "recall": 0.9,
-     "bytes_read": 482572,
-     "dist_bytes": 256064,
-     "cost": 582597.0,
-     "stages": {
-      "meta": {
-       "reads": 1,
-       "bytes_read": 16
-      },
-      "codebook": {
-       "reads": 1,
-       "bytes_read": 65536,
-       "compares": 4096,
-       "dist_bytes": 65536,
-       "bytes_each": 16
-      },
-      "top": {
-       "reads": 1,
-       "bytes_read": 12200,
-       "compares": 610,
-       "dist_bytes": 9760,
-       "bytes_each": 16
-      },
-      "highway": {
-       "reads": 5,
-       "bytes_read": 1620,
-       "compares": 80,
-       "dist_bytes": 1280,
-       "bytes_each": 16
-      },
-      "layer0": {
-       "reads": 534,
-       "bytes_read": 341760,
-       "compares": 7378,
-       "dist_bytes": 118048,
+      "codes": {
+       "reads": 6739,
+       "bytes_read": 107824,
+       "compares": 6739,
+       "dist_bytes": 107824,
        "bytes_each": 16
       },
       "rerank": {
@@ -1034,23 +161,23 @@ window.COST_DATA = {
       }
      }
     },
-    "reported": 582870.5425
+    "reported": 407699.86250000005
    },
    {
     "ef": 640,
     "n_queries": 500,
-    "recall": 0.8582000000000001,
-    "bytes_read": 621598.72,
-    "dist_bytes": 288958.784,
-    "cost": 734473.245,
-    "cost_min": 647852.5,
-    "cost_max": 1123895.25,
+    "recall": 0.8612000000000001,
+    "bytes_read": 384532.216,
+    "dist_bytes": 290291.84,
+    "cost": 497927.466,
+    "cost_min": 347930.5,
+    "cost_max": 763201.25,
     "batch": 20,
     "R": 320,
     "mean": {
      "meta": {
       "reads": 1.0,
-      "bytes_read": 16.0
+      "bytes_read": 20.0
      },
      "codebook": {
       "reads": 1.0,
@@ -1067,17 +194,21 @@ window.COST_DATA = {
       "bytes_each": 16
      },
      "highway": {
-      "reads": 3.92,
-      "bytes_read": 1270.08,
-      "compares": 62.72,
-      "dist_bytes": 1003.52,
+      "reads": 3.814,
+      "bytes_read": 1235.736,
+      "compares": 61.024,
+      "dist_bytes": 976.384,
       "bytes_each": 16
      },
      "layer0": {
-      "reads": 719.776,
-      "bytes_read": 460656.64,
-      "compares": 8171.204,
-      "dist_bytes": 130739.264,
+      "reads": 715.008,
+      "bytes_read": 91521.024
+     },
+     "codes": {
+      "reads": 8256.216,
+      "bytes_read": 132099.456,
+      "compares": 8256.216,
+      "dist_bytes": 132099.456,
       "bytes_each": 16
      },
      "rerank": {
@@ -1089,39 +220,39 @@ window.COST_DATA = {
      }
     },
     "example": {
-     "query": 250,
+     "query": 26,
      "result": [
-      18082928,
-      14416238,
-      6005763,
-      6005761,
-      6005516,
-      6005762,
-      1544464,
-      52286,
-      6240215,
-      6005805
+      19383837,
+      19383836,
+      18316023,
+      11939205,
+      9084280,
+      7821875,
+      3435725,
+      16247923,
+      5198534,
+      8079244
      ],
      "truth": [
-      18082928,
-      14416238,
-      6005763,
-      6005761,
-      6005516,
-      6005762,
-      1544464,
-      52286,
-      6240215,
-      6005805
+      19383837,
+      19383836,
+      18316023,
+      11939205,
+      4639305,
+      12914243,
+      4639304,
+      9084280,
+      7821875,
+      18593737
      ],
-     "recall": 1.0,
-     "bytes_read": 629132,
-     "dist_bytes": 269584,
-     "cost": 734438.25,
+     "recall": 0.6,
+     "bytes_read": 384440,
+     "dist_bytes": 290384,
+     "cost": 497871.25,
      "stages": {
       "meta": {
        "reads": 1,
-       "bytes_read": 16
+       "bytes_read": 20
       },
       "codebook": {
        "reads": 1,
@@ -1138,17 +269,21 @@ window.COST_DATA = {
        "bytes_each": 16
       },
       "highway": {
-       "reads": 5,
-       "bytes_read": 1620,
-       "compares": 80,
-       "dist_bytes": 1280,
+       "reads": 3,
+       "bytes_read": 972,
+       "compares": 48,
+       "dist_bytes": 768,
        "bytes_each": 16
       },
       "layer0": {
-       "reads": 731,
-       "bytes_read": 467840,
-       "compares": 6943,
-       "dist_bytes": 111088,
+       "reads": 714,
+       "bytes_read": 91392
+      },
+      "codes": {
+       "reads": 8275,
+       "bytes_read": 132400,
+       "compares": 8275,
+       "dist_bytes": 132400,
        "bytes_each": 16
       },
       "rerank": {
@@ -1160,23 +295,23 @@ window.COST_DATA = {
       }
      }
     },
-    "reported": 734473.245
+    "reported": 497927.466
    },
    {
     "ef": 960,
     "n_queries": 500,
-    "recall": 0.8972,
-    "bytes_read": 879800.32,
-    "dist_bytes": 385516.64,
-    "cost": 1030392.7575,
-    "cost_min": 916995.0,
-    "cost_max": 1559229.0,
+    "recall": 0.8962,
+    "bytes_read": 525667.608,
+    "dist_bytes": 388006.56,
+    "cost": 677232.6705,
+    "cost_min": 469524.25,
+    "cost_max": 996964.25,
     "batch": 30,
     "R": 480,
     "mean": {
      "meta": {
       "reads": 1.0,
-      "bytes_read": 16.0
+      "bytes_read": 20.0
      },
      "codebook": {
       "reads": 1.0,
@@ -1193,17 +328,21 @@ window.COST_DATA = {
       "bytes_each": 16
      },
      "highway": {
-      "reads": 3.92,
-      "bytes_read": 1270.08,
-      "compares": 62.72,
-      "dist_bytes": 1003.52,
+      "reads": 3.814,
+      "bytes_read": 1235.736,
+      "compares": 61.024,
+      "dist_bytes": 976.384,
       "bytes_each": 16
      },
      "layer0": {
-      "reads": 1059.216,
-      "bytes_read": 677898.24,
-      "compares": 11646.07,
-      "dist_bytes": 186337.12,
+      "reads": 1054.232,
+      "bytes_read": 134941.696
+     },
+     "codes": {
+      "reads": 11803.386,
+      "bytes_read": 188854.176,
+      "compares": 11803.386,
+      "dist_bytes": 188854.176,
       "bytes_each": 16
      },
      "rerank": {
@@ -1215,39 +354,39 @@ window.COST_DATA = {
      }
     },
     "example": {
-     "query": 477,
+     "query": 317,
      "result": [
-      11418235,
-      11420511,
-      18559200,
-      9265857,
-      4970442,
-      4161813,
-      12566725,
-      3743750,
-      13188593,
-      17728400
+      9127833,
+      9127914,
+      3792473,
+      4000310,
+      6254781,
+      16683277,
+      9127963,
+      6093271,
+      3519735,
+      13221332
      ],
      "truth": [
-      11418235,
-      11420511,
-      7332037,
-      18559200,
-      9265857,
-      4970442,
-      4161813,
-      14772677,
-      1839499,
-      12566725
+      9127833,
+      9127914,
+      3792473,
+      4000310,
+      6254781,
+      16683277,
+      9127963,
+      6093271,
+      3519735,
+      19075342
      ],
-     "recall": 0.7,
-     "bytes_read": 866888,
-     "dist_bytes": 418800,
-     "cost": 1030481.75,
+     "recall": 0.9,
+     "bytes_read": 523124,
+     "dist_bytes": 394432,
+     "cost": 677199.0,
      "stages": {
       "meta": {
        "reads": 1,
-       "bytes_read": 16
+       "bytes_read": 20
       },
       "codebook": {
        "reads": 1,
@@ -1264,17 +403,21 @@ window.COST_DATA = {
        "bytes_each": 16
       },
       "highway": {
-       "reads": 4,
-       "bytes_read": 1296,
-       "compares": 64,
-       "dist_bytes": 1024,
+       "reads": 6,
+       "bytes_read": 1944,
+       "compares": 96,
+       "dist_bytes": 1536,
        "bytes_each": 16
       },
       "layer0": {
-       "reads": 1039,
-       "bytes_read": 664960,
-       "compares": 13725,
-       "dist_bytes": 219600,
+       "reads": 983,
+       "bytes_read": 125824
+      },
+      "codes": {
+       "reads": 12170,
+       "bytes_read": 194720,
+       "compares": 12170,
+       "dist_bytes": 194720,
        "bytes_each": 16
       },
       "rerank": {
@@ -1286,23 +429,23 @@ window.COST_DATA = {
       }
      }
     },
-    "reported": 1030392.7575
+    "reported": 677232.6705
    },
    {
     "ef": 1920,
     "n_queries": 500,
-    "recall": 0.9444,
-    "bytes_read": 1639645.44,
-    "dist_bytes": 670216.352,
-    "cost": 1901448.7025,
-    "cost_min": 1725746.0,
-    "cost_max": 2267111.0,
+    "recall": 0.9466,
+    "bytes_read": 942473.528,
+    "dist_bytes": 677031.616,
+    "cost": 1206939.003,
+    "cost_min": 834862.25,
+    "cost_max": 1694459.25,
     "batch": 60,
     "R": 960,
     "mean": {
      "meta": {
       "reads": 1.0,
-      "bytes_read": 16.0
+      "bytes_read": 20.0
      },
      "codebook": {
       "reads": 1.0,
@@ -1319,17 +462,21 @@ window.COST_DATA = {
       "bytes_each": 16
      },
      "highway": {
-      "reads": 3.92,
-      "bytes_read": 1270.08,
-      "compares": 62.72,
-      "dist_bytes": 1003.52,
+      "reads": 3.814,
+      "bytes_read": 1235.736,
+      "compares": 61.024,
+      "dist_bytes": 976.384,
       "bytes_each": 16
      },
      "layer0": {
-      "reads": 2054.474,
-      "bytes_read": 1314863.36,
-      "compares": 21759.802,
-      "dist_bytes": 348156.832,
+      "reads": 2052.52,
+      "bytes_read": 262722.56
+     },
+     "codes": {
+      "reads": 22187.452,
+      "bytes_read": 354999.232,
+      "compares": 22187.452,
+      "dist_bytes": 354999.232,
       "bytes_each": 16
      },
      "rerank": {
@@ -1341,39 +488,39 @@ window.COST_DATA = {
      }
     },
     "example": {
-     "query": 307,
+     "query": 437,
      "result": [
-      10130775,
-      10119962,
-      10114949,
-      13331473,
-      15267562,
-      1342931,
-      12173966,
-      1728286,
-      1727560,
-      13692960
+      2912663,
+      2954487,
+      4898766,
+      19436298,
+      616711,
+      2909954,
+      9784434,
+      2922225,
+      2955908,
+      617599
      ],
      "truth": [
-      10130775,
-      10119962,
-      10114949,
-      13331473,
-      15267562,
-      1342931,
-      12173966,
-      1728286,
-      1727560,
-      13692960
+      2912663,
+      2954487,
+      4898766,
+      19436298,
+      616711,
+      2909954,
+      9784434,
+      2922225,
+      2955908,
+      617599
      ],
      "recall": 1.0,
-     "bytes_read": 1603212,
-     "dist_bytes": 763008,
-     "cost": 1901262.0,
+     "bytes_read": 943240,
+     "dist_bytes": 674720,
+     "cost": 1206802.5,
      "stages": {
       "meta": {
        "reads": 1,
-       "bytes_read": 16
+       "bytes_read": 20
       },
       "codebook": {
        "reads": 1,
@@ -1390,17 +537,21 @@ window.COST_DATA = {
        "bytes_each": 16
       },
       "highway": {
-       "reads": 5,
-       "bytes_read": 1620,
-       "compares": 80,
-       "dist_bytes": 1280,
+       "reads": 3,
+       "bytes_read": 972,
+       "compares": 48,
+       "dist_bytes": 768,
        "bytes_each": 16
       },
       "layer0": {
-       "reads": 1997,
-       "bytes_read": 1278080,
-       "compares": 27542,
-       "dist_bytes": 440672,
+       "reads": 2077,
+       "bytes_read": 265856
+      },
+      "codes": {
+       "reads": 22056,
+       "bytes_read": 352896,
+       "compares": 22056,
+       "dist_bytes": 352896,
        "bytes_each": 16
       },
       "rerank": {
@@ -1412,23 +563,23 @@ window.COST_DATA = {
       }
      }
     },
-    "reported": 1901448.7025
+    "reported": 1206939.003
    },
    {
     "ef": 3584,
     "n_queries": 500,
-    "recall": 0.973,
-    "bytes_read": 2959046.4,
-    "dist_bytes": 1167742.24,
-    "cost": 3415195.7125,
-    "cost_min": 3119304.25,
-    "cost_max": 3754263.25,
+    "recall": 0.9724,
+    "bytes_read": 1663056.952,
+    "dist_bytes": 1176643.008,
+    "cost": 2122683.127,
+    "cost_min": 1464004.0,
+    "cost_max": 2940367.75,
     "batch": 112,
     "R": 1792,
     "mean": {
      "meta": {
       "reads": 1.0,
-      "bytes_read": 16.0
+      "bytes_read": 20.0
      },
      "codebook": {
       "reads": 1.0,
@@ -1445,17 +596,21 @@ window.COST_DATA = {
       "bytes_each": 16
      },
      "highway": {
-      "reads": 3.92,
-      "bytes_read": 1270.08,
-      "compares": 62.72,
-      "dist_bytes": 1003.52,
+      "reads": 3.814,
+      "bytes_read": 1235.736,
+      "compares": 61.024,
+      "dist_bytes": 976.384,
       "bytes_each": 16
      },
      "layer0": {
-      "reads": 3783.238,
-      "bytes_read": 2421272.32,
-      "compares": 39543.17,
-      "dist_bytes": 632690.72,
+      "reads": 3778.864,
+      "bytes_read": 483694.592
+     },
+     "codes": {
+      "reads": 40101.164,
+      "bytes_read": 641618.624,
+      "compares": 40101.164,
+      "dist_bytes": 641618.624,
       "bytes_each": 16
      },
      "rerank": {
@@ -1467,39 +622,39 @@ window.COST_DATA = {
      }
     },
     "example": {
-     "query": 28,
+     "query": 237,
      "result": [
-      2518981,
-      2529552,
-      2529553,
-      543355,
-      505384,
-      325530,
-      518744,
-      505385,
-      17550201,
-      537284
+      9772818,
+      9772816,
+      5043873,
+      9772004,
+      9772016,
+      2155718,
+      2678570,
+      1304603,
+      9772018,
+      9774230
      ],
      "truth": [
-      2518981,
-      2529552,
-      2529553,
-      543355,
-      505384,
-      325530,
-      518744,
-      505385,
-      17550201,
-      537284
+      9772818,
+      9772816,
+      5043873,
+      9772004,
+      9772016,
+      2155718,
+      2678570,
+      1304603,
+      9772018,
+      9774230
      ],
      "recall": 1.0,
-     "bytes_read": 3003720,
-     "dist_bytes": 1053840,
-     "cost": 3415376.25,
+     "bytes_read": 1659928,
+     "dist_bytes": 1190832,
+     "cost": 2125096.75,
      "stages": {
       "meta": {
        "reads": 1,
-       "bytes_read": 16
+       "bytes_read": 20
       },
       "codebook": {
        "reads": 1,
@@ -1516,17 +671,21 @@ window.COST_DATA = {
        "bytes_each": 16
       },
       "highway": {
-       "reads": 4,
-       "bytes_read": 1296,
-       "compares": 64,
-       "dist_bytes": 1024,
+       "reads": 3,
+       "bytes_read": 972,
+       "compares": 48,
+       "dist_bytes": 768,
        "bytes_each": 16
       },
       "layer0": {
-       "reads": 3853,
-       "bytes_read": 2465920,
-       "compares": 32423,
-       "dist_bytes": 518768,
+       "reads": 3644,
+       "bytes_read": 466432
+      },
+      "codes": {
+       "reads": 41001,
+       "bytes_read": 656016,
+       "compares": 41001,
+       "dist_bytes": 656016,
        "bytes_each": 16
       },
       "rerank": {
@@ -1538,23 +697,23 @@ window.COST_DATA = {
       }
      }
     },
-    "reported": 3415195.7125
+    "reported": 2122683.127
    },
    {
     "ef": 8192,
     "n_queries": 500,
-    "recall": 0.994,
-    "bytes_read": 6583883.52,
-    "dist_bytes": 2518156.544,
-    "cost": 7567538.42,
-    "cost_min": 6960127.25,
-    "cost_max": 8255678.75,
+    "recall": 0.9902000000000001,
+    "bytes_read": 3630730.872,
+    "dist_bytes": 2531717.376,
+    "cost": 4619682.972,
+    "cost_min": 3213323.25,
+    "cost_max": 6149622.75,
     "batch": 256,
     "R": 4000,
     "mean": {
      "meta": {
       "reads": 1.0,
-      "bytes_read": 16.0
+      "bytes_read": 20.0
      },
      "codebook": {
       "reads": 1.0,
@@ -1571,17 +730,21 @@ window.COST_DATA = {
       "bytes_each": 16
      },
      "highway": {
-      "reads": 3.92,
-      "bytes_read": 1270.08,
-      "compares": 62.72,
-      "dist_bytes": 1003.52,
+      "reads": 3.814,
+      "bytes_read": 1235.736,
+      "compares": 61.024,
+      "dist_bytes": 976.384,
       "bytes_each": 16
      },
      "layer0": {
-      "reads": 8563.846,
-      "bytes_read": 5480861.44,
-      "compares": 88616.064,
-      "dist_bytes": 1417857.024,
+      "reads": 8564.798,
+      "bytes_read": 1096294.144
+     },
+     "codes": {
+      "reads": 89465.312,
+      "bytes_read": 1431444.992,
+      "compares": 89465.312,
+      "dist_bytes": 1431444.992,
       "bytes_each": 16
      },
      "rerank": {
@@ -1593,39 +756,39 @@ window.COST_DATA = {
      }
     },
     "example": {
-     "query": 460,
+     "query": 377,
      "result": [
-      15182199,
-      6851730,
-      13312702,
-      7767174,
-      11053587,
-      19937551,
-      17714438,
-      7772704,
-      7212708,
-      1057523
+      4284792,
+      6362686,
+      6376918,
+      14192972,
+      15235589,
+      14201101,
+      3205558,
+      1454251,
+      1139103,
+      7802272
      ],
      "truth": [
-      15182199,
-      6851730,
-      13312702,
-      7767174,
-      11053587,
-      19937551,
-      17714438,
-      7772704,
-      7212708,
-      1057523
+      4284792,
+      6362686,
+      6376918,
+      14192972,
+      15235589,
+      14201101,
+      3205558,
+      1454251,
+      1139103,
+      7802272
      ],
      "recall": 1.0,
-     "bytes_read": 6498572,
-     "dist_bytes": 2740752,
-     "cost": 7569178.25,
+     "bytes_read": 3627168,
+     "dist_bytes": 2529200,
+     "cost": 4615136.75,
      "stages": {
       "meta": {
        "reads": 1,
-       "bytes_read": 16
+       "bytes_read": 20
       },
       "codebook": {
        "reads": 1,
@@ -1649,10 +812,14 @@ window.COST_DATA = {
        "bytes_each": 16
       },
       "layer0": {
-       "reads": 8430,
-       "bytes_read": 5395200,
-       "compares": 102511,
-       "dist_bytes": 1640176,
+       "reads": 8556,
+       "bytes_read": 1095168
+      },
+      "codes": {
+       "reads": 89289,
+       "bytes_read": 1428624,
+       "compares": 89289,
+       "dist_bytes": 1428624,
        "bytes_each": 16
       },
       "rerank": {
@@ -1664,23 +831,23 @@ window.COST_DATA = {
       }
      }
     },
-    "reported": 7567538.42
+    "reported": 4619682.972
    },
    {
     "ef": 16384,
     "n_queries": 500,
-    "recall": 0.9952000000000001,
-    "bytes_read": 11769441.28,
-    "dist_bytes": 3821674.336,
-    "cost": 13262282.817499999,
-    "cost_min": 12446215.75,
-    "cost_max": 14091893.75,
+    "recall": 0.9957999999999999,
+    "bytes_read": 5976176.888,
+    "dist_bytes": 3839567.744,
+    "cost": 7476008.038000001,
+    "cost_min": 4941357.25,
+    "cost_max": 9721374.75,
     "batch": 256,
     "R": 4000,
     "mean": {
      "meta": {
       "reads": 1.0,
-      "bytes_read": 16.0
+      "bytes_read": 20.0
      },
      "codebook": {
       "reads": 1.0,
@@ -1697,17 +864,21 @@ window.COST_DATA = {
       "bytes_each": 16
      },
      "highway": {
-      "reads": 3.92,
-      "bytes_read": 1270.08,
-      "compares": 62.72,
-      "dist_bytes": 1003.52,
+      "reads": 3.814,
+      "bytes_read": 1235.736,
+      "compares": 61.024,
+      "dist_bytes": 976.384,
       "bytes_each": 16
      },
      "layer0": {
-      "reads": 16666.28,
-      "bytes_read": 10666419.2,
-      "compares": 170085.926,
-      "dist_bytes": 2721374.816,
+      "reads": 16671.014,
+      "bytes_read": 2133889.792
+     },
+     "codes": {
+      "reads": 171205.96,
+      "bytes_read": 2739295.36,
+      "compares": 171205.96,
+      "dist_bytes": 2739295.36,
       "bytes_each": 16
      },
      "rerank": {
@@ -1719,39 +890,39 @@ window.COST_DATA = {
      }
     },
     "example": {
-     "query": 246,
+     "query": 266,
      "result": [
-      6925381,
-      10304251,
-      10304283,
-      10304316,
-      16961528,
-      4041515,
-      4944460,
-      10322944,
-      9320363,
-      879098
+      2781594,
+      2781595,
+      15647927,
+      1426890,
+      2503472,
+      11042166,
+      2610146,
+      4472627,
+      2503467,
+      1634661
      ],
      "truth": [
-      6925381,
-      10304251,
-      10304283,
-      10304316,
-      16961528,
-      4041515,
-      4944460,
-      10322944,
-      9320363,
-      879098
+      2781594,
+      2781595,
+      15647927,
+      1426890,
+      2503472,
+      11042166,
+      2610146,
+      4472627,
+      2503467,
+      1634661
      ],
      "recall": 1.0,
-     "bytes_read": 11658568,
-     "dist_bytes": 4104992,
-     "cost": 13262080.5,
+     "bytes_read": 5963148,
+     "dist_bytes": 3854304,
+     "cost": 7468735.5,
      "stages": {
       "meta": {
        "reads": 1,
-       "bytes_read": 16
+       "bytes_read": 20
       },
       "codebook": {
        "reads": 1,
@@ -1775,10 +946,14 @@ window.COST_DATA = {
        "bytes_each": 16
       },
       "layer0": {
-       "reads": 16493,
-       "bytes_read": 10555520,
-       "compares": 187792,
-       "dist_bytes": 3004672,
+       "reads": 16454,
+       "bytes_read": 2106112
+      },
+      "codes": {
+       "reads": 172124,
+       "bytes_read": 2753984,
+       "compares": 172124,
+       "dist_bytes": 2753984,
        "bytes_each": 16
       },
       "rerank": {
@@ -1790,7 +965,947 @@ window.COST_DATA = {
       }
      }
     },
-    "reported": 13262282.817499999
+    "reported": 7476008.038000001
+   }
+  ],
+  "777": [
+   {
+    "ef": 480,
+    "n_queries": 500,
+    "recall": 0.8142,
+    "bytes_read": 312461.56,
+    "dist_bytes": 239640.768,
+    "cost": 406071.235,
+    "cost_min": 300849.75,
+    "cost_max": 608194.25,
+    "batch": 15,
+    "R": 240,
+    "mean": {
+     "meta": {
+      "reads": 1.0,
+      "bytes_read": 20.0
+     },
+     "codebook": {
+      "reads": 1.0,
+      "bytes_read": 65536.0,
+      "compares": 4096.0,
+      "dist_bytes": 65536.0,
+      "bytes_each": 16
+     },
+     "top": {
+      "reads": 1.0,
+      "bytes_read": 12200.0,
+      "compares": 610.0,
+      "dist_bytes": 9760.0,
+      "bytes_each": 16
+     },
+     "highway": {
+      "reads": 3.798,
+      "bytes_read": 1230.552,
+      "compares": 60.768,
+      "dist_bytes": 972.288,
+      "bytes_each": 16
+     },
+     "layer0": {
+      "reads": 547.676,
+      "bytes_read": 70102.528
+     },
+     "codes": {
+      "reads": 6370.78,
+      "bytes_read": 101932.48,
+      "compares": 6370.78,
+      "dist_bytes": 101932.48,
+      "bytes_each": 16
+     },
+     "rerank": {
+      "reads": 240.0,
+      "bytes_read": 61440.0,
+      "compares": 240.0,
+      "dist_bytes": 61440.0,
+      "bytes_each": 256
+     }
+    },
+    "example": {
+     "query": 442,
+     "result": [
+      943945,
+      6214634,
+      1319807,
+      10360599,
+      13950998,
+      3409587,
+      11219898,
+      11218666,
+      1433383,
+      11219413
+     ],
+     "truth": [
+      943945,
+      6214634,
+      1319807,
+      10360599,
+      13950998,
+      3409587,
+      11219898,
+      11218666,
+      1433383,
+      11219413
+     ],
+     "recall": 1.0,
+     "bytes_read": 318632,
+     "dist_bytes": 223936,
+     "cost": 406107.0,
+     "stages": {
+      "meta": {
+       "reads": 1,
+       "bytes_read": 20
+      },
+      "codebook": {
+       "reads": 1,
+       "bytes_read": 65536,
+       "compares": 4096,
+       "dist_bytes": 65536,
+       "bytes_each": 16
+      },
+      "top": {
+       "reads": 1,
+       "bytes_read": 12200,
+       "compares": 610,
+       "dist_bytes": 9760,
+       "bytes_each": 16
+      },
+      "highway": {
+       "reads": 3,
+       "bytes_read": 972,
+       "compares": 48,
+       "dist_bytes": 768,
+       "bytes_each": 16
+      },
+      "layer0": {
+       "reads": 719,
+       "bytes_read": 92032
+      },
+      "codes": {
+       "reads": 5402,
+       "bytes_read": 86432,
+       "compares": 5402,
+       "dist_bytes": 86432,
+       "bytes_each": 16
+      },
+      "rerank": {
+       "reads": 240,
+       "bytes_read": 61440,
+       "compares": 240,
+       "dist_bytes": 61440,
+       "bytes_each": 256
+      }
+     }
+    },
+    "reported": 406071.235
+   },
+   {
+    "ef": 640,
+    "n_queries": 500,
+    "recall": 0.855,
+    "bytes_read": 383579.608,
+    "dist_bytes": 288801.44,
+    "cost": 496392.6705,
+    "cost_min": 357402.5,
+    "cost_max": 706076.0,
+    "batch": 20,
+    "R": 320,
+    "mean": {
+     "meta": {
+      "reads": 1.0,
+      "bytes_read": 20.0
+     },
+     "codebook": {
+      "reads": 1.0,
+      "bytes_read": 65536.0,
+      "compares": 4096.0,
+      "dist_bytes": 65536.0,
+      "bytes_each": 16
+     },
+     "top": {
+      "reads": 1.0,
+      "bytes_read": 12200.0,
+      "compares": 610.0,
+      "dist_bytes": 9760.0,
+      "bytes_each": 16
+     },
+     "highway": {
+      "reads": 3.798,
+      "bytes_read": 1230.552,
+      "compares": 60.768,
+      "dist_bytes": 972.288,
+      "bytes_each": 16
+     },
+     "layer0": {
+      "reads": 719.218,
+      "bytes_read": 92059.904
+     },
+     "codes": {
+      "reads": 8163.322,
+      "bytes_read": 130613.152,
+      "compares": 8163.322,
+      "dist_bytes": 130613.152,
+      "bytes_each": 16
+     },
+     "rerank": {
+      "reads": 320.0,
+      "bytes_read": 81920.0,
+      "compares": 320.0,
+      "dist_bytes": 81920.0,
+      "bytes_each": 256
+     }
+    },
+    "example": {
+     "query": 7,
+     "result": [
+      13200753,
+      17341476,
+      2112953,
+      17773280,
+      17773281,
+      14933385,
+      14025510,
+      4246645,
+      15686831,
+      2921477
+     ],
+     "truth": [
+      13200753,
+      17341476,
+      2112953,
+      17773280,
+      17773281,
+      14933385,
+      14025510,
+      4246645,
+      15686831,
+      2921477
+     ],
+     "recall": 1.0,
+     "bytes_read": 383596,
+     "dist_bytes": 288688,
+     "cost": 496364.75,
+     "stages": {
+      "meta": {
+       "reads": 1,
+       "bytes_read": 20
+      },
+      "codebook": {
+       "reads": 1,
+       "bytes_read": 65536,
+       "compares": 4096,
+       "dist_bytes": 65536,
+       "bytes_each": 16
+      },
+      "top": {
+       "reads": 1,
+       "bytes_read": 12200,
+       "compares": 610,
+       "dist_bytes": 9760,
+       "bytes_each": 16
+      },
+      "highway": {
+       "reads": 8,
+       "bytes_read": 2592,
+       "compares": 128,
+       "dist_bytes": 2048,
+       "bytes_each": 16
+      },
+      "layer0": {
+       "reads": 718,
+       "bytes_read": 91904
+      },
+      "codes": {
+       "reads": 8089,
+       "bytes_read": 129424,
+       "compares": 8089,
+       "dist_bytes": 129424,
+       "bytes_each": 16
+      },
+      "rerank": {
+       "reads": 320,
+       "bytes_read": 81920,
+       "compares": 320,
+       "dist_bytes": 81920,
+       "bytes_each": 256
+      }
+     }
+    },
+    "reported": 496392.6705
+   },
+   {
+    "ef": 960,
+    "n_queries": 500,
+    "recall": 0.9004000000000001,
+    "bytes_read": 524143.064,
+    "dist_bytes": 385655.2,
+    "cost": 674789.6265,
+    "cost_min": 471337.25,
+    "cost_max": 1019512.75,
+    "batch": 30,
+    "R": 480,
+    "mean": {
+     "meta": {
+      "reads": 1.0,
+      "bytes_read": 20.0
+     },
+     "codebook": {
+      "reads": 1.0,
+      "bytes_read": 65536.0,
+      "compares": 4096.0,
+      "dist_bytes": 65536.0,
+      "bytes_each": 16
+     },
+     "top": {
+      "reads": 1.0,
+      "bytes_read": 12200.0,
+      "compares": 610.0,
+      "dist_bytes": 9760.0,
+      "bytes_each": 16
+     },
+     "highway": {
+      "reads": 3.798,
+      "bytes_read": 1230.552,
+      "compares": 60.768,
+      "dist_bytes": 972.288,
+      "bytes_each": 16
+     },
+     "layer0": {
+      "reads": 1060.7,
+      "bytes_read": 135769.6
+     },
+     "codes": {
+      "reads": 11656.682,
+      "bytes_read": 186506.912,
+      "compares": 11656.682,
+      "dist_bytes": 186506.912,
+      "bytes_each": 16
+     },
+     "rerank": {
+      "reads": 480.0,
+      "bytes_read": 122880.0,
+      "compares": 480.0,
+      "dist_bytes": 122880.0,
+      "bytes_each": 256
+     }
+    },
+    "example": {
+     "query": 303,
+     "result": [
+      3452318,
+      13712436,
+      7443348,
+      13657024,
+      13708090,
+      13686230,
+      12769961,
+      13689299,
+      1729374,
+      13688041
+     ],
+     "truth": [
+      3452318,
+      13712436,
+      7443348,
+      13657024,
+      13708090,
+      13686230,
+      12769961,
+      13689299,
+      1729374,
+      13688041
+     ],
+     "recall": 1.0,
+     "bytes_read": 524372,
+     "dist_bytes": 385840,
+     "cost": 675090.75,
+     "stages": {
+      "meta": {
+       "reads": 1,
+       "bytes_read": 20
+      },
+      "codebook": {
+       "reads": 1,
+       "bytes_read": 65536,
+       "compares": 4096,
+       "dist_bytes": 65536,
+       "bytes_each": 16
+      },
+      "top": {
+       "reads": 1,
+       "bytes_read": 12200,
+       "compares": 610,
+       "dist_bytes": 9760,
+       "bytes_each": 16
+      },
+      "highway": {
+       "reads": 2,
+       "bytes_read": 648,
+       "compares": 32,
+       "dist_bytes": 512,
+       "bytes_each": 16
+      },
+      "layer0": {
+       "reads": 1062,
+       "bytes_read": 135936
+      },
+      "codes": {
+       "reads": 11697,
+       "bytes_read": 187152,
+       "compares": 11697,
+       "dist_bytes": 187152,
+       "bytes_each": 16
+      },
+      "rerank": {
+       "reads": 480,
+       "bytes_read": 122880,
+       "compares": 480,
+       "dist_bytes": 122880,
+       "bytes_each": 256
+      }
+     }
+    },
+    "reported": 674789.6265
+   },
+   {
+    "ef": 1920,
+    "n_queries": 500,
+    "recall": 0.9474000000000001,
+    "bytes_read": 938165.496,
+    "dist_bytes": 671598.528,
+    "cost": 1200508.671,
+    "cost_min": 836886.75,
+    "cost_max": 1627757.5,
+    "batch": 60,
+    "R": 960,
+    "mean": {
+     "meta": {
+      "reads": 1.0,
+      "bytes_read": 20.0
+     },
+     "codebook": {
+      "reads": 1.0,
+      "bytes_read": 65536.0,
+      "compares": 4096.0,
+      "dist_bytes": 65536.0,
+      "bytes_each": 16
+     },
+     "top": {
+      "reads": 1.0,
+      "bytes_read": 12200.0,
+      "compares": 610.0,
+      "dist_bytes": 9760.0,
+      "bytes_each": 16
+     },
+     "highway": {
+      "reads": 3.798,
+      "bytes_read": 1230.552,
+      "compares": 60.768,
+      "dist_bytes": 972.288,
+      "bytes_each": 16
+     },
+     "layer0": {
+      "reads": 2061.318,
+      "bytes_read": 263848.704
+     },
+     "codes": {
+      "reads": 21848.14,
+      "bytes_read": 349570.24,
+      "compares": 21848.14,
+      "dist_bytes": 349570.24,
+      "bytes_each": 16
+     },
+     "rerank": {
+      "reads": 960.0,
+      "bytes_read": 245760.0,
+      "compares": 960.0,
+      "dist_bytes": 245760.0,
+      "bytes_each": 256
+     }
+    },
+    "example": {
+     "query": 330,
+     "result": [
+      4885668,
+      13146343,
+      5102610,
+      12684129,
+      13658303,
+      6569340,
+      5300387,
+      829245,
+      5300374,
+      5300368
+     ],
+     "truth": [
+      4885668,
+      13146343,
+      5102610,
+      12684129,
+      13658303,
+      6569340,
+      5300387,
+      829245,
+      5300374,
+      5300368
+     ],
+     "recall": 1.0,
+     "bytes_read": 941292,
+     "dist_bytes": 664256,
+     "cost": 1200767.0,
+     "stages": {
+      "meta": {
+       "reads": 1,
+       "bytes_read": 20
+      },
+      "codebook": {
+       "reads": 1,
+       "bytes_read": 65536,
+       "compares": 4096,
+       "dist_bytes": 65536,
+       "bytes_each": 16
+      },
+      "top": {
+       "reads": 1,
+       "bytes_read": 12200,
+       "compares": 610,
+       "dist_bytes": 9760,
+       "bytes_each": 16
+      },
+      "highway": {
+       "reads": 4,
+       "bytes_read": 1296,
+       "compares": 64,
+       "dist_bytes": 1024,
+       "bytes_each": 16
+      },
+      "layer0": {
+       "reads": 2143,
+       "bytes_read": 274304
+      },
+      "codes": {
+       "reads": 21386,
+       "bytes_read": 342176,
+       "compares": 21386,
+       "dist_bytes": 342176,
+       "bytes_each": 16
+      },
+      "rerank": {
+       "reads": 960,
+       "bytes_read": 245760,
+       "compares": 960,
+       "dist_bytes": 245760,
+       "bytes_each": 256
+      }
+     }
+    },
+    "reported": 1200508.671
+   },
+   {
+    "ef": 3584,
+    "n_queries": 500,
+    "recall": 0.969,
+    "bytes_read": 1654577.304,
+    "dist_bytes": 1167488.096,
+    "cost": 2110627.3415,
+    "cost_min": 1458325.0,
+    "cost_max": 2831862.0,
+    "batch": 112,
+    "R": 1792,
+    "mean": {
+     "meta": {
+      "reads": 1.0,
+      "bytes_read": 20.0
+     },
+     "codebook": {
+      "reads": 1.0,
+      "bytes_read": 65536.0,
+      "compares": 4096.0,
+      "dist_bytes": 65536.0,
+      "bytes_each": 16
+     },
+     "top": {
+      "reads": 1.0,
+      "bytes_read": 12200.0,
+      "compares": 610.0,
+      "dist_bytes": 9760.0,
+      "bytes_each": 16
+     },
+     "highway": {
+      "reads": 3.798,
+      "bytes_read": 1230.552,
+      "compares": 60.768,
+      "dist_bytes": 972.288,
+      "bytes_each": 16
+     },
+     "layer0": {
+      "reads": 3784.148,
+      "bytes_read": 484370.944
+     },
+     "codes": {
+      "reads": 39529.238,
+      "bytes_read": 632467.808,
+      "compares": 39529.238,
+      "dist_bytes": 632467.808,
+      "bytes_each": 16
+     },
+     "rerank": {
+      "reads": 1792.0,
+      "bytes_read": 458752.0,
+      "compares": 1792.0,
+      "dist_bytes": 458752.0,
+      "bytes_each": 256
+     }
+    },
+    "example": {
+     "query": 15,
+     "result": [
+      8402827,
+      1562486,
+      10320727,
+      6430647,
+      19933404,
+      8167990,
+      8402840,
+      5645462,
+      7849011,
+      19942959
+     ],
+     "truth": [
+      8402827,
+      1562486,
+      10320727,
+      6430647,
+      19933404,
+      8167990,
+      8402840,
+      5645462,
+      7849011,
+      19942959
+     ],
+     "recall": 1.0,
+     "bytes_read": 1650168,
+     "dist_bytes": 1178384,
+     "cost": 2110474.25,
+     "stages": {
+      "meta": {
+       "reads": 1,
+       "bytes_read": 20
+      },
+      "codebook": {
+       "reads": 1,
+       "bytes_read": 65536,
+       "compares": 4096,
+       "dist_bytes": 65536,
+       "bytes_each": 16
+      },
+      "top": {
+       "reads": 1,
+       "bytes_read": 12200,
+       "compares": 610,
+       "dist_bytes": 9760,
+       "bytes_each": 16
+      },
+      "highway": {
+       "reads": 3,
+       "bytes_read": 972,
+       "compares": 48,
+       "dist_bytes": 768,
+       "bytes_each": 16
+      },
+      "layer0": {
+       "reads": 3665,
+       "bytes_read": 469120
+      },
+      "codes": {
+       "reads": 40223,
+       "bytes_read": 643568,
+       "compares": 40223,
+       "dist_bytes": 643568,
+       "bytes_each": 16
+      },
+      "rerank": {
+       "reads": 1792,
+       "bytes_read": 458752,
+       "compares": 1792,
+       "dist_bytes": 458752,
+       "bytes_each": 256
+      }
+     }
+    },
+    "reported": 2110627.3415
+   },
+   {
+    "ef": 8192,
+    "n_queries": 500,
+    "recall": 0.9904000000000001,
+    "bytes_read": 3617639.256,
+    "dist_bytes": 2518134.048,
+    "cost": 4601285.3685,
+    "cost_min": 3274546.0,
+    "cost_max": 5887296.75,
+    "batch": 256,
+    "R": 4000,
+    "mean": {
+     "meta": {
+      "reads": 1.0,
+      "bytes_read": 20.0
+     },
+     "codebook": {
+      "reads": 1.0,
+      "bytes_read": 65536.0,
+      "compares": 4096.0,
+      "dist_bytes": 65536.0,
+      "bytes_each": 16
+     },
+     "top": {
+      "reads": 1.0,
+      "bytes_read": 12200.0,
+      "compares": 610.0,
+      "dist_bytes": 9760.0,
+      "bytes_each": 16
+     },
+     "highway": {
+      "reads": 3.798,
+      "bytes_read": 1230.552,
+      "compares": 60.768,
+      "dist_bytes": 972.288,
+      "bytes_each": 16
+     },
+     "layer0": {
+      "reads": 8568.648,
+      "bytes_read": 1096786.944
+     },
+     "codes": {
+      "reads": 88616.61,
+      "bytes_read": 1417865.76,
+      "compares": 88616.61,
+      "dist_bytes": 1417865.76,
+      "bytes_each": 16
+     },
+     "rerank": {
+      "reads": 4000.0,
+      "bytes_read": 1024000.0,
+      "compares": 4000.0,
+      "dist_bytes": 1024000.0,
+      "bytes_each": 256
+     }
+    },
+    "example": {
+     "query": 197,
+     "result": [
+      18033256,
+      3569675,
+      7909573,
+      12863926,
+      6798021,
+      10864398,
+      15454726,
+      6166266,
+      5586294,
+      12708488
+     ],
+     "truth": [
+      18033256,
+      3569675,
+      7909573,
+      12863926,
+      6798021,
+      10864398,
+      15454726,
+      6166266,
+      5586294,
+      12708488
+     ],
+     "recall": 1.0,
+     "bytes_read": 3614508,
+     "dist_bytes": 2524416,
+     "cost": 4600608.0,
+     "stages": {
+      "meta": {
+       "reads": 1,
+       "bytes_read": 20
+      },
+      "codebook": {
+       "reads": 1,
+       "bytes_read": 65536,
+       "compares": 4096,
+       "dist_bytes": 65536,
+       "bytes_each": 16
+      },
+      "top": {
+       "reads": 1,
+       "bytes_read": 12200,
+       "compares": 610,
+       "dist_bytes": 9760,
+       "bytes_each": 16
+      },
+      "highway": {
+       "reads": 4,
+       "bytes_read": 1296,
+       "compares": 64,
+       "dist_bytes": 1024,
+       "bytes_each": 16
+      },
+      "layer0": {
+       "reads": 8495,
+       "bytes_read": 1087360
+      },
+      "codes": {
+       "reads": 89006,
+       "bytes_read": 1424096,
+       "compares": 89006,
+       "dist_bytes": 1424096,
+       "bytes_each": 16
+      },
+      "rerank": {
+       "reads": 4000,
+       "bytes_read": 1024000,
+       "compares": 4000,
+       "dist_bytes": 1024000,
+       "bytes_each": 256
+      }
+     }
+    },
+    "reported": 4601285.3685
+   },
+   {
+    "ef": 16384,
+    "n_queries": 500,
+    "recall": 0.995,
+    "bytes_read": 5959307.416,
+    "dist_bytes": 3822447.2,
+    "cost": 7452450.8535,
+    "cost_min": 5061688.5,
+    "cost_max": 9410903.75,
+    "batch": 256,
+    "R": 4000,
+    "mean": {
+     "meta": {
+      "reads": 1.0,
+      "bytes_read": 20.0
+     },
+     "codebook": {
+      "reads": 1.0,
+      "bytes_read": 65536.0,
+      "compares": 4096.0,
+      "dist_bytes": 65536.0,
+      "bytes_each": 16
+     },
+     "top": {
+      "reads": 1.0,
+      "bytes_read": 12200.0,
+      "compares": 610.0,
+      "dist_bytes": 9760.0,
+      "bytes_each": 16
+     },
+     "highway": {
+      "reads": 3.798,
+      "bytes_read": 1230.552,
+      "compares": 60.768,
+      "dist_bytes": 972.288,
+      "bytes_each": 16
+     },
+     "layer0": {
+      "reads": 16672.984,
+      "bytes_read": 2134141.952
+     },
+     "codes": {
+      "reads": 170136.182,
+      "bytes_read": 2722178.912,
+      "compares": 170136.182,
+      "dist_bytes": 2722178.912,
+      "bytes_each": 16
+     },
+     "rerank": {
+      "reads": 4000.0,
+      "bytes_read": 1024000.0,
+      "compares": 4000.0,
+      "dist_bytes": 1024000.0,
+      "bytes_each": 256
+     }
+    },
+    "example": {
+     "query": 332,
+     "result": [
+      15308373,
+      18655239,
+      15765873,
+      15308377,
+      17256660,
+      19433753,
+      13382566,
+      15262122,
+      19390827,
+      16423447
+     ],
+     "truth": [
+      15308373,
+      18655239,
+      15765873,
+      15308377,
+      17256660,
+      19433753,
+      13382566,
+      15262122,
+      19390827,
+      16423447
+     ],
+     "recall": 1.0,
+     "bytes_read": 5952796,
+     "dist_bytes": 3841392,
+     "cost": 7453339.75,
+     "stages": {
+      "meta": {
+       "reads": 1,
+       "bytes_read": 20
+      },
+      "codebook": {
+       "reads": 1,
+       "bytes_read": 65536,
+       "compares": 4096,
+       "dist_bytes": 65536,
+       "bytes_each": 16
+      },
+      "top": {
+       "reads": 1,
+       "bytes_read": 12200,
+       "compares": 610,
+       "dist_bytes": 9760,
+       "bytes_each": 16
+      },
+      "highway": {
+       "reads": 4,
+       "bytes_read": 1296,
+       "compares": 64,
+       "dist_bytes": 1024,
+       "bytes_each": 16
+      },
+      "layer0": {
+       "reads": 16474,
+       "bytes_read": 2108672
+      },
+      "codes": {
+       "reads": 171317,
+       "bytes_read": 2741072,
+       "compares": 171317,
+       "dist_bytes": 2741072,
+       "bytes_each": 16
+      },
+      "rerank": {
+       "reads": 4000,
+       "bytes_read": 1024000,
+       "compares": 4000,
+       "dist_bytes": 1024000,
+       "bytes_each": 256
+      }
+     }
+    },
+    "reported": 7452450.8535
    }
   ]
  }

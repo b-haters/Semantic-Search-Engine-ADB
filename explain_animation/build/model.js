@@ -195,7 +195,7 @@
     for (let l = 0; l < nGraph; l++) graphs.push(buildGraph(P, layers[l], l === 0 ? D0 : D1, r));
     return {W, H, P, sample, histX, histY, cx, cy, layers, nGraph, graphs, TOPICS,
             consts: {LEVELS, SAMPLE, PQ_ITERS, RATIO, TOP_MAX, CLUSTER_SIZE, GROUP_ITERS, T, KC, D0, D1, ALPHA},
-            blockBytes: [D0 * 4 + D0 * 2, 4 + D1 * 4 + D1 * 2]};
+            blockBytes: [D0 * 4, 4 + D1 * 4 + D1 * 2]};
   }
 
   // convex hull (monotone chain), for drawing a group's outline

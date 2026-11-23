@@ -124,7 +124,7 @@
   </div>
 
   <div class="panel">
-    <h2 id="ledger-title">The six parts</h2>
+    <h2 id="ledger-title">The seven parts</h2>
     <p class="note" id="ledger-note"></p>
     <div class="legend"><span><i style="background:var(--read)"></i>reading</span><span><i style="background:var(--cmp)"></i>comparing</span></div>
     <div class="ledger" id="ledger"></div>
@@ -155,7 +155,7 @@
   }
   const C = D.constants.C, ROW = D.constants.row_bytes;
   const TARGETS = [0.75, 0.8, 0.85, 0.9, 0.95, 0.98, 0.99];
-  const [M, D0, D1, NG] = D.meta;
+  const [M, D0, D1, NG, PART] = D.meta;
   const sets = Object.keys(D.sets).sort((a, b) => (b === "1234") - (a === "1234"));   // main set first
   const params = new URLSearchParams(location.search);
   const st = {
@@ -192,11 +192,12 @@
     });
   }
 
-  // the six parts, explained; s = counts of this part (average or one query)
+  // the seven parts, explained; s = counts of this part (average or one query)
   const PARTS = [
     {key: "meta", title: "Read the index description", file: "meta.bin",
-     text: s => `A tiny file with 4 numbers: code size ${M}, roads per dot ${D0}, highway roads ${D1}, ${NG} graph layers. Nothing is compared.`,
-     read: s => `1 file × ${nf(s.bytes_read)} B (4 numbers × 4 bytes)`},
+     text: s => `A tiny file with 5 numbers: code size ${M}, roads per dot ${D0}, highway roads ${D1}, ${NG} graph layers, and
+       ${nf(PART)} dots per layer-0 file. Nothing is compared.`,
+     read: s => `1 file × ${nf(s.bytes_read)} B (5 numbers × 4 bytes)`},
     {key: "codebook", title: "Build the question's lookup table", file: "codebook.bin",
      text: s => `The codebook holds ${M} groups × 256 code words; each code word is 4 numbers (16 bytes). We compare the question's
        4-number piece with every code word once: ${nf(s.compares)} small comparisons. After this, scoring any 16-byte code is just
@@ -214,12 +215,16 @@
        ${NG - 1} highway layers${st.view === "avg" ? " on average" : ""}.`,
      read: s => `${num(s.reads)} blocks × ${4 + D1 * 4 + D1 * M} B`,
      cmp: s => `${num(s.compares)} codes × ${s.bytes_each} B`},
-    {key: "layer0", title: "Explore the full map (beam search)", file: "layer0.bin",
+    {key: "layer0", title: "Explore the full map: open dots (beam search)", file: "layer0_0.bin, layer0_1.bin",
      text: (s, p) => `The main work. The short list holds up to ef = ${nf(p.ef)} dots; in each round we open the best
-       ${p.batch} not-yet-opened ones (ef ÷ 32). Opening a dot is one ${D0 * 4 + D0 * M}-byte read (${D0} ids × 4 B + ${D0} codes ×
-       ${M} B). The ${num(s.reads)} opened dots show ${num(s.reads * D0)} roads, but only ${num(s.compares)} lead to dots not seen
-       before; only those are scored. The search stops when every dot in the list is opened.`,
-     read: s => `${num(s.reads)} blocks × ${D0 * 4 + D0 * M} B`,
+       ${p.batch} not-yet-opened ones (ef ÷ 32). Opening a dot is one ${D0 * 4}-byte read: the ids of its ${D0} roads
+       (${D0} × 4 B). The ${num(s.reads)} opened dots show ${num(s.reads * D0)} roads. Nothing is compared yet.`,
+     read: s => `${num(s.reads)} blocks × ${D0 * 4} B`},
+    {key: "codes", title: "Explore the full map: score the new dots", file: "codes.bin",
+     text: (s, p) => `Of those ${num((p.view_layer0_reads || 0) * D0)} roads, only ${num(s.compares)} lead to dots not seen
+       before. Only for those we read the ${M}-byte code from codes.bin and score it; a dot that was already seen costs
+       nothing. The search stops when every dot in the list is opened.`,
+     read: s => `${num(s.reads)} codes × ${M} B`,
      cmp: s => `${num(s.compares)} codes × ${s.bytes_each} B`},
     {key: "rerank", title: "Check the finalists exactly", file: "the database file",
      text: (s, p) => `The best R = ef ÷ 2 = ${nf(p.R)} candidates (kept between ${D.constants.r_min} and ${nf(D.constants.r_max)})
@@ -233,6 +238,7 @@
     const p = point();
     const one = st.view === "one";
     const src = one ? p.example.stages : p.mean;
+    p.view_layer0_reads = (src.layer0 || {}).reads || 0;
     const parts = PARTS.map(P => {
       const s = Object.assign({reads: 0, bytes_read: 0, compares: 0, dist_bytes: 0, bytes_each: 0}, src[P.key] || {});
       const cmpCost = C * s.dist_bytes / ROW;
@@ -298,7 +304,7 @@
 
     // compact one-line equation
     const short = {meta: "description", codebook: "lookup table", top: "start", highway: "highways",
-                   layer0: "beam search", rerank: "exact check"};
+                   layer0: "open dots", codes: "score new dots", rerank: "exact check"};
     $("oneline").innerHTML = parts.map((x, i) => `${i ? '<span class="op">+</span>' : ""}<span class="t" title="${x.P.title}">${short[x.P.key]} ${money(x.total)}</span>`).join("")
       + `<span class="op">=</span><span class="tot">${money(total)}</span>`;
 

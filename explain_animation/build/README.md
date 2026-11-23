@@ -19,10 +19,10 @@ A side panel shows the index folder. Each file appears when the step that writes
 | 6 | Find each dot's candidates | one dot searches its 3 closest groups and keeps the 14 closest | `_forward_edges` (exact k-NN) |
 | 7 | Keep roads that go different ways | candidates kept, skipped (with the reason) or refilled | `_prune` |
 | 8 | Make the roads two-way | incoming roads are added, then everything is pruned again | `_reverse_and_prune` |
-| 9 | Pack layer 0 into blocks on disk | one dot's block as bytes, and the whole file in dot order | writing `layer0.bin` |
+| 9 | Pack layer 0 into blocks on disk | one dot's block as bytes, and the whole file in dot order | writing `layer0_0.bin`, `layer0_1.bin` and `codes.bin` |
 | 10 | Highways: the same recipe, smaller | highway roads, the starting points; `layer1.bin`, `layer2.bin`, `top.bin` and `meta.bin` are written | `_build_graph` on upper layers, `top.bin`, `meta.bin` |
 | 11 | Explore: click any dot | **interactive**: any dot's groups, candidates, incoming roads and final roads | |
-| 12 | The whole build at real size | the measured time of each part of the 20M build (6,380 s) | |
+| 12 | The whole build at real size | the measured time of each part of the 20M build (7,969 s) | |
 
 ## Is the animation real?
 Yes. `model.js` is a small JavaScript version of the build, with the same steps in the same order:

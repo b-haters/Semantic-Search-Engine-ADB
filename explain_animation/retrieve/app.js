@@ -325,9 +325,9 @@
       text: `<p>Next, every dot is linked to a few nearby dots, like <b>roads between towns</b>.</p><p>We first look at its
         closest dots (dashed). Then we <b>skip a road</b> if we can already reach that dot through a road we kept: we keep
         roads that go in <b>different directions</b>. That way you can walk from any dot toward any place.</p>`,
-      fact: `<b>In the real project</b>Each sentence gets 32 roads. Next to each road we store the 16-byte code of the
-        dot at its end, so <strong>one small disk read</strong> tells us about all 32 neighbours: 32 ids × 4 bytes
-        + 32 codes × 16 bytes = 128 + 512 = <strong>640 bytes</strong>.`,
+      fact: `<b>In the real project</b>Each sentence gets 32 roads: one small disk block of 32 ids × 4 bytes =
+        <strong>128 bytes</strong>. The 16-byte code of every sentence is stored once, in <code>codes.bin</code>, so a
+        search reads a code only the first time it meets that dot.`,
       async run(t) {
         // an example dot with several roads cut
         const pick = P.filter(p => p.topic === 0).map(p => p.id)
@@ -429,10 +429,12 @@
       title: "Search, part 2: explore around the question",
       text: `<p>On the full map we keep a <b>short list</b> of the best dots found so far. Its length is <b>ef</b> (here
         ${EF0}).</p><p>Again and again we <b>open</b> the best dots in the list that are not opened yet: one small read
-        gives their roads and the codes of their neighbours. Neighbours that look close join the list, and the worst
-        dots fall off the end.</p><p>We stop when every dot in the list has been opened.</p>`,
-      fact: `<b>In the real project</b>Each opened dot is one 640-byte read. With ef = 3,584 a question opens about 3,800
-        dots out of 20,000,000, and up to 112 at a time, read in parallel.`,
+        gives their roads. For neighbours we have <b>not seen before</b> we read their codes and score them. Neighbours
+        that look close join the list, and the worst dots fall off the end.</p><p>We stop when every dot in the list has
+        been opened.</p>`,
+      fact: `<b>In the real project</b>Each opened dot is one 128-byte read, plus one 16-byte read per new neighbour.
+        With ef = 3,584 a question opens about 3,900 dots out of 20,000,000 (up to 112 at a time, read in parallel) and
+        reads about 45,000 codes: the other 79,000 roads lead to dots it has already seen, which cost nothing.`,
       async run(t) {
         show(G.q); show(G.e0);
         G.e0.querySelectorAll("line").forEach(l => l.classList.add("dim"));

@@ -170,8 +170,8 @@
     const truth = P.map(p => p.id).sort((a, b) => exact(a) - exact(b) || a - b).slice(0, topK);
     const recall = result.filter(id => truth.includes(id)).length / topK;
     events.push({type: "rerank", finalists, result, C: {...C}});
-    // cost with the project's formula, toy sizes: a block = D0 ids + D0 codes
-    const cost = C.blocks * (M.D0 * 4 + M.D0 * 2) + C.codes * 2 * 100 / 256 + C.exact * (8 + 8 * 100 / 256);
+    // cost with the project's formula, toy sizes: a block = D0 ids; each scored code is read (2 B) and compared
+    const cost = C.blocks * (M.D0 * 4) + C.codes * (2 + 2 * 100 / 256) + C.exact * (8 + 8 * 100 / 256);
     return {events, C, result, truth, recall, visited, opened, finalists, cost, R};
   }
 

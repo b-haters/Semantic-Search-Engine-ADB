@@ -131,11 +131,13 @@
   // ---------------------------------------------------------------- the index folder
   const FILES = [
     {name: "codebook.bin", bytes: 65536, at: 1, what: "the code words"},
-    {name: "layer0.bin", bytes: 12800000000, at: 8, what: "a 640-byte block per sentence"},
+    {name: "codes.bin", bytes: 320000000, at: 8, what: "the 16-byte code of every sentence, stored once"},
+    {name: "layer0_0.bin", bytes: 1280000000, at: 8, what: "128-byte blocks (32 road ids), sentences 0 to 9,999,999"},
+    {name: "layer0_1.bin", bytes: 1280000000, at: 8, what: "the same for sentences 10,000,000 to 19,999,999"},
     {name: "layer1.bin", bytes: 202500000, at: 9, what: "highway layer 1"},
     {name: "layer2.bin", bytes: 6328044, at: 9, what: "highway layer 2"},
     {name: "top.bin", bytes: 12200, at: 9, what: "the starting points"},
-    {name: "meta.bin", bytes: 16, at: 9, what: "4 shape numbers"},
+    {name: "meta.bin", bytes: 20, at: 9, what: "5 shape numbers"},
   ];
   const human = (b) => b < 100000 ? `${nf(b)} B` : b < 1e9 ? `${(b / 1e6).toFixed(1)} MB` : `${(b / 1e9).toFixed(1)} GB`;
   const written = new Set();
@@ -304,8 +306,8 @@
         not the exact spot. That is enough to <b>steer</b> a search. The exact numbers stay in the database file for the
         final check.</p>`,
       fact: `<b>In the real project</b>Each sentence gets 16 code numbers (one byte each): 16 bytes instead of 256. The
-        database is encoded 1,000,000 rows at a time, and all 20M codes (320 MB) stay in memory until the graph files are
-        written, because every block stores its neighbours' codes. Learning + encoding took about 4 minutes.`,
+        database is encoded 1,000,000 rows at a time; all 20M codes (320 MB) stay in memory during the build and are written
+        once, as <code>codes.bin</code>. Learning + encoding took about 4 minutes.`,
       async run(t) {
         show(G.grid);
         await wait(800, t);
@@ -489,21 +491,22 @@
     {
       title: "Pack layer 0 into blocks on disk",
       text: `<p>Layer 0 is done, so it is written to disk. Every dot gets one <b>block</b> of the same size: the ids of its
-        ${K.D0} neighbours, then the <b>codes</b> of those ${K.D0} neighbours.</p><p>All blocks have the same size and are
-        stored in dot order, so the block of dot <i>i</i> starts at byte <i>i</i> × block size. A search can jump straight to
-        it: no table of contents needed.</p>`,
-      fact: `<b>In the real project</b>32 ids × 4 bytes + 32 codes × 16 bytes = 640 bytes per dot, so
-        <code>layer0.bin</code> = 20M × 640 B = 12.8 GB, written 1,000,000 blocks at a time (about 1 minute). Each code is
-        stored about 32 times (once in every block that points to it): more disk space, but one read per search step.`,
+        ${K.D0} neighbours. The <b>codes</b> go to a second file, <code>codes.bin</code>: one code per dot, stored once.</p>
+        <p>Both files are in dot order, so the block of dot <i>i</i> starts at byte <i>i</i> × block size and its code at
+        byte <i>i</i> × code size. A search can jump straight to either: no table of contents needed.</p>`,
+      fact: `<b>In the real project</b>32 ids × 4 bytes = 128 bytes per dot: 20M × 128 B = 2.56 GB, split into
+        <code>layer0_0.bin</code> and <code>layer0_1.bin</code> (10M dots each, 1.28 GB) so that no file is over GitHub's
+        2 GB limit. <code>codes.bin</code> = 20M × 16 B = 320 MB. The whole index is 3.1 GB. Storing each code once (not
+        inside every block that points to it) also means a search pays only for codes of dots it has not seen yet.`,
       async run(t) {
         show(G.dots, false); show(G.panel);
         const nb = G0.out.get(EX), bb = M.blockBytes[0];
         el("text", {x: 40, y: 60, class: "pdisp", "font-size": 22}, G.panel).textContent = `The block of dot #${EX}`;
-        el("text", {x: 40, y: 86, class: "pmono", "font-size": 13}, G.panel).textContent = `its ${nb.length} roads, written as bytes`;
+        el("text", {x: 40, y: 86, class: "pmono", "font-size": 13}, G.panel).textContent = `its ${nb.length} roads, written as bytes; the codes go to codes.bin`;
         const x0 = 40, y0 = 112, wi = 70, wc = 64, gap = 4;
         el("text", {x: x0, y: y0 - 6, class: "pmono", "font-size": 12}, G.panel).textContent = `${nb.length} neighbour ids × 4 bytes`;
         const xc0 = x0 + nb.length * (wi + gap) + 10;
-        el("text", {x: xc0, y: y0 - 6, class: "pmono", "font-size": 12}, G.panel).textContent = `their ${nb.length} codes × 2 bytes`;
+        el("text", {x: xc0, y: y0 - 6, class: "pmono", "font-size": 12}, G.panel).textContent = `codes.bin: their codes (stored once, not in the block)`;
         for (let i = 0; i < nb.length; i++) {
           el("rect", {x: x0 + i * (wi + gap), y: y0, width: wi, height: 44, rx: 5, class: "cell id"}, G.panel);
           el("text", {x: x0 + i * (wi + gap) + wi / 2, y: y0 + 27, "text-anchor": "middle", class: "pmono", "font-size": 14, fill: "#141b26"}, G.panel).textContent = nb[i];
@@ -515,11 +518,11 @@
           await wait(160, t);
         }
         el("text", {x: x0, y: y0 + 72, class: "ptxt", "font-size": 15}, G.panel).textContent =
-          `${nb.length} × 4 + ${nb.length} × 2 = ${bb} bytes. With the neighbours' codes inside, one read tells a search where every road leads.`;
+          `Block = ${nb.length} × 4 = ${bb} bytes. A search reads it, then reads codes only for roads to dots it has not seen yet.`;
         await wait(1400, t);
         // the file: all blocks, one after another
         const fy = 250, cols = 35, bw = 24, bh = 10, bgap = 2;
-        el("text", {x: 40, y: fy, class: "pdisp", "font-size": 18}, G.panel).textContent = `layer0.bin: ${P.length} blocks in dot order`;
+        el("text", {x: 40, y: fy, class: "pdisp", "font-size": 18}, G.panel).textContent = `layer 0 file: ${P.length} blocks in dot order`;
         const rows = Math.ceil(P.length / cols);
         for (let r = 0; r < rows; r++) {
           for (let c = 0; c < cols; c++) {
@@ -533,8 +536,8 @@
         const ry = fy + 16 + rows * (bh + bgap) + 30;
         el("text", {x: 40, y: ry, class: "ptxt", "font-size": 15}, G.panel).textContent =
           `The block of dot #${EX} (yellow) starts at byte ${EX} × ${bb} = ${nf(EX * bb)}. File size: ${P.length} × ${bb} = ${nf(P.length * bb)} bytes.`;
-        writeFile("layer0.bin");
-        setStats([["block size", `${bb} B (real: 640)`], ["blocks", nf(P.length)]]);
+        writeFile("codes.bin"); writeFile("layer0_0.bin"); writeFile("layer0_1.bin");
+        setStats([["block size", `${bb} B (real: 128)`], ["blocks", nf(P.length)]]);
       },
     },
     {
@@ -586,25 +589,25 @@
     },
     {
       title: "The whole build at real size",
-      text: `<p>On the real 20,000,000 sentences, the whole build took <b>1 hour 46 minutes</b> on a laptop (12 threads,
+      text: `<p>On the real 20,000,000 sentences, the whole build took <b>2 hours 13 minutes</b> on a laptop (12 threads,
         16 GB of memory). Most of the time goes into grouping and into the two rounds of choosing roads on layer 0.</p>
         <p>When it ends nothing stays in memory: everything a question needs is in the index folder.
         <a href="../retrieve/index.html">See how a question uses it →</a></p>`,
-      fact: `<b>In the real project</b>Measured: 6,380 seconds, peak Python memory 5.2 GB (traced). Index folder 13.0 GB.
-        A question later reads only about 3 MB of it (at ef = 3,584).`,
+      fact: `<b>In the real project</b>Measured: 7,969 seconds, peak Python memory 4.9 GB (traced). Index folder 3.1 GB.
+        A question later reads only about 1.7 MB of it (at ef = 3,584).`,
       async run(t) {
         show(G.dots, false); show(G.panel);
         FILES.forEach(f => written.add(f.name)); renderFolder();
         const rows = [
-          ["Learn code words + encode all rows", 246],
-          ["Layer 0: split into 16,666 groups", 2172],
-          ["Layer 0: candidates + pruning (7 passes)", 1716],
-          ["Layer 0: two-way roads + pruning again", 2108],
-          ["Layer 0: write 12.8 GB of blocks", 63],
-          ["Layers 1 and 2: all steps", 75],
+          ["Learn code words + encode all rows", 259],
+          ["Layer 0: split into 16,666 groups", 2393],
+          ["Layer 0: candidates + pruning (7 passes)", 2660],
+          ["Layer 0: two-way roads + pruning again", 2544],
+          ["Layer 0: write 2.9 GB of files", 15],
+          ["Layers 1 and 2: all steps", 98],
         ];
         const total = rows.reduce((a, r) => a + r[1], 0);
-        el("text", {x: 40, y: 58, class: "pdisp", "font-size": 22}, G.panel).textContent = "Where the 1 h 46 min went";
+        el("text", {x: 40, y: 58, class: "pdisp", "font-size": 22}, G.panel).textContent = "Where the 2 h 13 min went";
         el("text", {x: 40, y: 84, class: "pmono", "font-size": 13}, G.panel).textContent = `minutes, measured on the 20M build (total ${nf(total)} s)`;
         const bx = 400, bmax = 470, max = Math.max(...rows.map(r => r[1]));
         for (let i = 0; i < rows.length; i++) {
@@ -619,7 +622,7 @@
         }
         el("line", {x1: 40, y1: 452, x2: 960, y2: 452, stroke: "#d5dbe3"}, G.panel);
         el("text", {x: 40, y: 490, class: "pdisp", "font-size": 18}, G.panel).textContent =
-          `Total ${nf(total)} s = 1 h 46 min · peak memory 5.2 GB · index folder 13.0 GB`;
+          `Total ${nf(total)} s = 2 h 13 min · peak memory 4.9 GB · index folder 3.1 GB`;
         el("text", {x: 40, y: 522, class: "ptxt", "font-size": 15}, G.panel).textContent =
           "The build is allowed to use a lot of memory and time. The 200 MB and 3 s limits are for questions,";
         el("text", {x: 40, y: 546, class: "ptxt", "font-size": 15}, G.panel).textContent =
