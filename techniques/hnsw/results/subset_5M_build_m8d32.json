@@ -1,0 +1,15 @@
+{
+ "tech": "hnsw",
+ "db": "subset_5M_emb_64.dat",
+ "n_rows": 5000000,
+ "params": {
+  "M": 8
+ },
+ "index_path": "subset_5M_hnsw_m8d32_index",
+ "index_size_mb": 1861.2377624511719,
+ "build": {
+  "build_s": 1399.8677546977997,
+  "build_peak_traced_mb": 4733.779989242554,
+  "rss_before_mb": 51.6875
+ }
+}

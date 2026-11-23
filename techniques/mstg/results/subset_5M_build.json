@@ -1,0 +1,13 @@
+{
+ "tech": "mstg",
+ "db": "subset_5M_emb_64.dat",
+ "n_rows": 5000000,
+ "params": {},
+ "index_path": "subset_5M_emb_64_mstg_index",
+ "index_size_mb": 133.66642379760742,
+ "build": {
+  "build_s": 446.3040826320648,
+  "build_peak_traced_mb": 1426.6210594177246,
+  "rss_before_mb": 51.51953125
+ }
+}

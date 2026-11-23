@@ -1,0 +1,17 @@
+{
+ "tech": "mstg",
+ "db": "mini_200k_emb_64.dat",
+ "n_rows": 200000,
+ "params": {
+  "K1": 16,
+  "K2": 32,
+  "SAMPLE": 200000
+ },
+ "index_path": "mini_200k_emb_64_mstg_index",
+ "index_size_mb": 5.233436584472656,
+ "build": {
+  "build_s": 25.003445863723755,
+  "build_peak_traced_mb": 568.4596376419067,
+  "rss_before_mb": 51.6640625
+ }
+}

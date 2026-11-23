@@ -1,0 +1,13 @@
+{
+ "tech": "reference",
+ "db": "OpenSubtitles_en_20M_emb_64.dat",
+ "n_rows": 20000000,
+ "params": {},
+ "index_path": "rebuild_check_hnsw_index",
+ "index_size_mb": 2945.810127258301,
+ "build": {
+  "build_s": 7969.283097267151,
+  "build_peak_traced_mb": 4859.93933391571,
+  "rss_before_mb": 51.3359375
+ }
+}

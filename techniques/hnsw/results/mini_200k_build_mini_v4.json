@@ -1,0 +1,15 @@
+{
+ "tech": "hnsw",
+ "db": "mini_200k_emb_64.dat",
+ "n_rows": 200000,
+ "params": {
+  "SAMPLE": 200000
+ },
+ "index_path": "mini_200k_hnsw_v2_index",
+ "index_size_mb": 124.0677375793457,
+ "build": {
+  "build_s": 80.22449207305908,
+  "build_peak_traced_mb": 1097.315197944641,
+  "rss_before_mb": 51.6640625
+ }
+}

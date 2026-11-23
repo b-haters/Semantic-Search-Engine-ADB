@@ -1,0 +1,17 @@
+{
+ "tech": "ivf_pq",
+ "db": "mini_200k_emb_64.dat",
+ "n_rows": 200000,
+ "params": {
+  "K1": 16,
+  "K2": 16,
+  "SAMPLE": 200000
+ },
+ "index_path": "mini_200k_emb_64_ivf_pq_index",
+ "index_size_mb": 3.9456787109375,
+ "build": {
+  "build_s": 21.440661430358887,
+  "build_peak_traced_mb": 310.9144706726074,
+  "rss_before_mb": 51.8046875
+ }
+}

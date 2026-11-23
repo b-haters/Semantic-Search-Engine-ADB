@@ -1,0 +1,13 @@
+{
+ "tech": "ivf_pq",
+ "db": "subset_5M_emb_64.dat",
+ "n_rows": 5000000,
+ "params": {},
+ "index_path": "subset_5M_emb_64_ivf_pq_index",
+ "index_size_mb": 96.477294921875,
+ "build": {
+  "build_s": 180.09461045265198,
+  "build_peak_traced_mb": 906.6097412109375,
+  "rss_before_mb": 51.5078125
+ }
+}

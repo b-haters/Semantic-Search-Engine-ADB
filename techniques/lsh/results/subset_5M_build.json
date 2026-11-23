@@ -1,0 +1,13 @@
+{
+ "tech": "lsh",
+ "db": "subset_5M_emb_64.dat",
+ "n_rows": 5000000,
+ "params": {},
+ "index_path": "subset_5M_emb_64_lsh_index",
+ "index_size_mb": 389.5948486328125,
+ "build": {
+  "build_s": 136.52794647216797,
+  "build_peak_traced_mb": 2823.0627880096436,
+  "rss_before_mb": 51.421875
+ }
+}

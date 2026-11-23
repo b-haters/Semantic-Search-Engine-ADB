@@ -1,0 +1,16 @@
+{
+ "tech": "lsh",
+ "db": "mini_200k_emb_64.dat",
+ "n_rows": 200000,
+ "params": {
+  "KBITS": 12,
+  "SAMPLE": 200000
+ },
+ "index_path": "mini_200k_emb_64_lsh_index",
+ "index_size_mb": 15.8682861328125,
+ "build": {
+  "build_s": 30.46976351737976,
+  "build_peak_traced_mb": 393.84655380249023,
+  "rss_before_mb": 51.53515625
+ }
+}
