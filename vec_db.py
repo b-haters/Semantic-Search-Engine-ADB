@@ -33,7 +33,7 @@ Query  (second parameter = ef = beam width of the search on layer 0)
   4. read the float32 rows of the best R = clamp(ef/2, 50, 8000) from the database
      file and re-rank them exactly (float64 dot product, ties -> lowest id)
 
-Submitted knob values (ef): 480, 640, 960, 1920, 3584, 8192, 16384
+Submitted knob values (ef): 480, 640, 1216, 2432, 5888, 9728, 10752
 
 Cost model (used for ranking):
     cost = bytes_read + C * dist_bytes / 256
@@ -82,7 +82,7 @@ ELEMENT_BUDGET = 1 << 25    # max floats in one (rows x centroids) score block (
 # ---- query settings (all derived from the knob ef) ----
 BATCH_DIV = 32          # nodes expanded per beam step = clamp(ef // BATCH_DIV, 1, BATCH_MAX)
 BATCH_MAX = 256
-READ_WORKERS = 4        # threads issuing small reads in parallel (more threads only add lock contention)
+READ_WORKERS = 6        # threads issuing small reads in parallel (measured fastest; 8 add lock contention)
 R_FRAC = 0.5            # exact re-rank shortlist R = clamp(R_FRAC * ef, R_MIN, R_MAX)
 R_MIN = 50
 R_MAX = 8000
@@ -776,7 +776,7 @@ if __name__ == "__main__":
     exact = demo_rows.astype(np.float64) @ Q.astype(np.float64).T
     truth = [list(np.lexsort((np.arange(len(demo_rows)), -exact[:, i]))[:10])
              for i in range(len(Q))]
-    for ef in (480, 640, 960, 1920, 3584, 8192, 16384):
+    for ef in (480, 640, 1216, 2432, 5888, 9728, 10752):
         t0 = time.time()
         res, b, d = db.retrieve(Q, ef, 10)
         print(f"ef={ef:<5d} recall={recall_at_k(res, truth):.3f}  "

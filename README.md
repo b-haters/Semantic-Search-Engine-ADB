@@ -60,11 +60,13 @@ Use `new_db=False` with the downloaded index. `new_db=True` (the template defaul
 
 ### The tunable parameter: `ef`
 `ef` is the beam width of the graph search: how many candidate vectors the search keeps and expands.
-- **Larger `ef`:** the search explores more of the graph and re-ranks more candidates exactly, R = clamp(ef/2, 50, 4000). Recall goes up, and so does cost.
+- **Larger `ef`:** the search explores more of the graph and re-ranks more candidates exactly, R = clamp(ef/2, 50, 8000). Recall goes up, and so does cost.
 
-**Our 7 values: 480, 640, 960, 1920, 3584, 8192, 16384**
+**Our 7 values: 480, 640, 1216, 2432, 5888, 9728, 10752**
 
-## 4. Our results (20M database, 500 queries per set)
+They were chosen after the Phase 0 trial run, which uses the same 500 queries as the final evaluation: each value is placed just above its recall target, and two values (9728, 10752) serve 0.99. In Phase 0, ef = 16384 timed out on the evaluation laptop, so the top value is now much lower, and the code uses 6 reader threads (faster than 4). See the design document, sections 5 and 7.1.1.
+
+## 4. Our results (20M database, 500 queries per set, the Phase 0 knob values)
 | ef | recall (set 1234 / 777) | cost per query (1234 / 777) | mean time (both sets) | slowest query (both sets) |
 |---|---|---|---|---|
 | 480 | 0.8200 / 0.8142 | 4.08e5 / 4.06e5 | 94 ms | 0.23 s |

@@ -168,7 +168,7 @@ Total 3.09 GB. Each code is stored once. A search step reads the 128-byte blocks
 1. Read the codebook and build a 16×256 lookup table for the query.
 2. Score the top list, then walk greedily down the upper layers to an entry point.
 3. **Beam search on layer 0:** keep the best `ef` nodes found so far. Repeatedly expand the best not-yet-expanded ones: read their blocks (in parallel), then read the codes of their new neighbours from `codes.bin` and score them with the PQ table. Stop when every node in the list has been expanded.
-4. Take the best `R = 0.5·ef` (max 4000) and re-score them **exactly** with their float32 rows from the DB file. Ties go to the lowest ID.
+4. Take the best `R = 0.5·ef` (max 8000) and re-score them **exactly** with their float32 rows from the DB file. Ties go to the lowest ID.
 
 ### The knob
 **`ef` = beam width**: how many candidate nodes the search keeps. Larger `ef` explores more of the graph, giving higher recall at higher cost. **Submitted values: 480, 640, 960, 1920, 3584, 8192, 16384.**
@@ -186,7 +186,7 @@ Total 3.09 GB. Each code is stored once. A search step reads the 128-byte blocks
 | Part | What it does |
 |---|---|
 | Settings at the top | index shape (`M`, `D0 = 32`, `D1`, `LEVEL_RATIO`, `TOP_MAX`), build settings (`ALPHA`, `KC`, `T`, `CLUSTER_SIZE`, `FWD_MEM`, …), query settings (`BATCH_DIV`, `READ_WORKERS`, `R_FRAC`, …) |
-| `_QueryIO` | one per query; `read()` = one contiguous read, `gather()` = many fixed-size records read by 4 threads; counts the bytes returned; `dist()` adds comparisons; closes everything at the end of the query |
+| `_QueryIO` | one per query; `read()` = one contiguous read, `gather()` = many fixed-size records read by 6 threads; counts the bytes returned; `dist()` adds comparisons; closes everything at the end of the query |
 | `_pq_lut`, `_pq_scores`, `_exact_scores` | the three similarity functions used by queries (lookup table, code scores, exact float64 scores) |
 | `_assign`, `_kmeans`, `_pq_train`, `_pq_encode` | k-means and product quantization, build time only |
 | `_prune`, `_forward_edges`, `_reverse_and_prune`, `_build_graph` | graph construction, build time only (explained step by step in the design document, section 3) |
