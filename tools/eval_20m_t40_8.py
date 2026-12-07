@@ -35,7 +35,7 @@ def score_curve(points):
 def main():
     ap = argparse.ArgumentParser(description="Evaluate 20M Vamana t40_8 index")
     ap.add_argument("--db", default="OpenSubtitles_en_20M_emb_64.dat")
-    ap.add_argument("--index", default="index_20M_tv_t40_8")
+    ap.add_argument("--index", default="OpenSubtitles_en_20M_emb_64_vamana_index")
     ap.add_argument("--queries", default="test_1234_500_emb_64.dat")
     ap.add_argument("--truth", default="truth_20M_test_1234_500.npy")
     ap.add_argument("--n", type=int, default=200)

@@ -243,4 +243,4 @@ ADB Phase 0 Run.xlsx
 Generate_embedding_sha_2026.ipynb
 
 # the submitted index IS committed, through Git LFS (see .gitattributes)
-!OpenSubtitles_en_20M_emb_64_hnsw_index/
+!OpenSubtitles_en_20M_emb_64_vamana_index/
