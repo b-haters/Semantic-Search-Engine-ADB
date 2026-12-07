@@ -74,7 +74,8 @@ FWD_MEM = 900_000_000
 ELEMENT_BUDGET = 1 << 25
 
 # ---- Search & adaptive schedule parameters (all functions of single integer knob) ----
-READ_WORKERS = 8
+READ_WORKERS = 4          # 4 threads overlaps cold SSD I/O cleanly without w=6/8 GIL/thread overhead
+PAR_THRESH = 12           # minimum coalesced runs to dispatch across worker threads
 BATCH_SMALL = 1           # beam step batch for small knobs (sharpest routing)
 BATCH_MED = 2             # beam step batch for medium knobs
 BATCH_LARGE = 4           # beam step batch for large knobs
@@ -84,11 +85,11 @@ MAX_EXP_CAP = 3200        # hard safety cap on expansions (< 3.0s guarantee)
 GAMMA_BASE = 0.12         # ABS distance-ratio base slack
 GAMMA_SCALE = 0.020       # ABS distance-ratio growth with knob^0.55
 PATIENCE_MIN = 10
-EPS_UB_LOW = 1.10         # Split-RaBitQ 1-bit upper bound for k_eff < EXT1_KNOB
+EPS_UB_LOW = 1.20         # Split-RaBitQ 1-bit upper bound for k_eff < EXT1_KNOB
 EPS_UB = 1.35             # Split-RaBitQ 1-bit upper bound for k_eff >= EXT1_KNOB
 R_MIN = 12                # minimum exact float32 rerank pool
-R_SCALE_LOW = 0.45        # R scaling for k_eff < EXT1_KNOB
-R_MAX_LOW = 110           # max exact rerank pool for k_eff < EXT1_KNOB
+R_SCALE_LOW = 0.52        # R scaling for k_eff < EXT1_KNOB
+R_MAX_LOW = 150           # max exact rerank pool for k_eff < EXT1_KNOB
 R_SCALE = 0.60            # R scaling for k_eff >= EXT1_KNOB
 R_MAX = 260               # max exact rerank pool for k_eff >= EXT1_KNOB
 GATE_CAP_MAX = 0          # 0 = max(r_rerank, k_eff//2); >0 = gate threshold at min(r_rerank, GATE_CAP_MAX)
@@ -135,7 +136,7 @@ class _QueryIO:
     def _file(self, path: str):
         f = self._files.get(path)
         if f is None:
-            f = open(path, "rb")
+            f = open(path, "rb", buffering=0)
             self._files[path] = f
         return f
 
@@ -149,6 +150,16 @@ class _QueryIO:
             f = self._file(path)
             f.seek(offset_bytes)
             data = f.read(nbytes)
+            if len(data) < nbytes:
+                chunks = [data]
+                rem = nbytes - len(data)
+                while rem > 0:
+                    more = f.read(rem)
+                    if not more:
+                        break
+                    chunks.append(more)
+                    rem -= len(more)
+                data = b"".join(chunks)
         if len(data) != nbytes:
             raise IOError(f"short read from {path} at {offset_bytes} ({len(data)}/{nbytes})")
         self.bytes_read += len(data)
@@ -171,37 +182,71 @@ class _QueryIO:
             return np.frombuffer(data, dtype=np.uint8).reshape(1, item_bytes)
 
         breaks = np.flatnonzero(ids[1:] != ids[:-1] + 1) + 1
-        starts = np.empty(len(breaks) + 1, dtype=np.int64)
-        starts[0] = 0
-        starts[1:] = breaks
-        ends = np.empty_like(starts)
-        ends[:-1] = breaks
-        ends[-1] = n
-
-        n_runs = len(starts)
+        n_runs = len(breaks) + 1
         out = np.empty(n * item_bytes, dtype=np.uint8)
         view = memoryview(out)
 
-        if n_runs < 24 or self._workers <= 1:
+        if n_runs == n:
+            if n_runs < PAR_THRESH or self._workers <= 1:
+                offs = (ids * item_bytes).tolist()
+                if self._has_pread:
+                    fd = self._file(path).fileno()
+                    pread = os.pread
+                    pos = 0
+                    for off in offs:
+                        chunk = pread(fd, item_bytes, off)
+                        if len(chunk) != item_bytes:
+                            raise IOError(f"short pread from {path}")
+                        nxt = pos + item_bytes
+                        view[pos:nxt] = chunk
+                        pos = nxt
+                    self.bytes_read += pos
+                else:
+                    f = self._file(path)
+                    seek, readinto = f.seek, f.readinto
+                    pos = 0
+                    for off in offs:
+                        seek(off)
+                        nxt = pos + item_bytes
+                        if readinto(view[pos:nxt]) != item_bytes:
+                            raise IOError(f"short read from {path}")
+                        pos = nxt
+                    self.bytes_read += pos
+                return out.reshape(n, item_bytes)
+            starts = np.arange(n, dtype=np.int64)
+            ends = starts + 1
+        else:
+            starts = np.empty(n_runs, dtype=np.int64)
+            starts[0] = 0
+            starts[1:] = breaks
+            ends = np.empty_like(starts)
+            ends[:-1] = breaks
+            ends[-1] = n
+
+        if n_runs < PAR_THRESH or self._workers <= 1:
+            offs = (ids[starts] * item_bytes).tolist()
+            bs = (starts * item_bytes).tolist()
+            be = (ends * item_bytes).tolist()
             if self._has_pread:
                 fd = self._file(path).fileno()
+                pread = os.pread
                 got = 0
-                for s, e in zip(starts.tolist(), ends.tolist()):
-                    nb = (e - s) * item_bytes
-                    chunk = os.pread(fd, nb, int(ids[s]) * item_bytes)
+                for off, a, b in zip(offs, bs, be):
+                    nb = b - a
+                    chunk = pread(fd, nb, off)
                     if len(chunk) != nb:
                         raise IOError(f"short pread from {path}")
-                    view[s * item_bytes:e * item_bytes] = chunk
+                    view[a:b] = chunk
                     got += nb
                 self.bytes_read += got
             else:
                 f = self._file(path)
                 seek, readinto = f.seek, f.readinto
                 got = 0
-                for s, e in zip(starts.tolist(), ends.tolist()):
-                    nb = (e - s) * item_bytes
-                    seek(int(ids[s]) * item_bytes)
-                    m = readinto(view[s * item_bytes:e * item_bytes])
+                for off, a, b in zip(offs, bs, be):
+                    nb = b - a
+                    seek(off)
+                    m = readinto(view[a:b])
                     if m != nb:
                         raise IOError(f"short read from {path}")
                     got += m
@@ -214,7 +259,7 @@ class _QueryIO:
         bounds = [n_runs * i // k for i in range(k + 1)]
         s_list = starts.tolist()
         e_list = ends.tolist()
-        id_starts = [int(ids[s]) * item_bytes for s in s_list]
+        id_starts = (ids[starts] * item_bytes).tolist()
 
         if self._has_pread:
             fd = self._file(path).fileno()
@@ -330,25 +375,42 @@ def _score_lm3b(codes26: np.ndarray, t1: np.ndarray, q_const: float,
     return f_add + q_const + nx * _raw_sq3_sum(raw_sq3, t1)
 
 
+_U8_256 = np.arange(256, dtype=np.uint8)
+_BITS8_256 = np.unpackbits(_U8_256[:, None], axis=1).astype(np.float32)
+_Q2_256 = np.stack([
+    _U8_256 & 3, (_U8_256 >> 2) & 3, (_U8_256 >> 4) & 3, (_U8_256 >> 6) & 3
+], axis=1).astype(np.float32)
+_ARANGE8 = np.arange(8)
+_ARANGE16 = np.arange(16)
+
+
 def _score_1bit(raw12: np.ndarray, q_rot: np.ndarray, sum_qrot: float,
-                n_q: float, q_const: float):
+                n_q: float, q_const: float, lut1b: np.ndarray = None):
     """raw12: (n, 12) uint8 [8B msb | 2B f_add | 2B f_res1] -> (s1, msb_dots, f_add, f_res1);
     12 dist_bytes each."""
-    b_msb = np.unpackbits(raw12[:, :8], axis=1)
-    f_add = np.ascontiguousarray(raw12[:, 8:10]).view(np.float16).ravel().astype(np.float32)
-    f_res1 = np.ascontiguousarray(raw12[:, 10:12]).view(np.float16).ravel().astype(np.float32)
-    msb_dots = b_msb.astype(np.float32) @ q_rot
+    if lut1b is not None:
+        msb_dots = lut1b[_ARANGE8, raw12[:, :8]].sum(axis=1)
+    else:
+        b_msb = np.unpackbits(raw12[:, :8], axis=1)
+        msb_dots = b_msb.astype(np.float32) @ q_rot
+    f_add = raw12[:, 8:10].copy().view(np.float16).ravel().astype(np.float32)
+    f_res1 = raw12[:, 10:12].copy().view(np.float16).ravel().astype(np.float32)
     s1 = f_add + q_const + (n_q * f_res1) * (2.0 * msb_dots - sum_qrot)
     return s1, msb_dots, f_add, f_res1
 
 
 def _score_ex2b(raw18: np.ndarray, msb_dots_surv: np.ndarray, f_add_surv: np.ndarray,
-                q_rot: np.ndarray, sum_qrot: float, n_q: float, q_const: float) -> np.ndarray:
+                q_rot: np.ndarray, sum_qrot: float, n_q: float, q_const: float,
+                lut2b: np.ndarray = None) -> np.ndarray:
     """raw18: (k, 18) uint8 [16B lsb | 2B f_res3] -> k refined 3-bit scores; 18 dist_bytes each."""
-    ex = raw18[:, :16]
-    f_res3 = np.ascontiguousarray(raw18[:, 16:18]).view(np.float16).ravel().astype(np.float32)
-    lsb = np.concatenate([ex & 3, (ex >> 2) & 3, (ex >> 4) & 3, (ex >> 6) & 3], axis=1)
-    dot3 = 4.0 * msb_dots_surv + (lsb.astype(np.float32) @ q_rot) - 3.5 * sum_qrot
+    if lut2b is not None:
+        lsb_dots = lut2b[_ARANGE16, raw18[:, :16]].sum(axis=1)
+    else:
+        ex = raw18[:, :16]
+        lsb = np.concatenate([ex & 3, (ex >> 2) & 3, (ex >> 4) & 3, (ex >> 6) & 3], axis=1)
+        lsb_dots = lsb.astype(np.float32) @ q_rot
+    f_res3 = raw18[:, 16:18].copy().view(np.float16).ravel().astype(np.float32)
+    dot3 = 4.0 * msb_dots_surv + lsb_dots - 3.5 * sum_qrot
     return f_add_surv + q_const + (n_q * f_res3) * dot3
 
 
@@ -494,20 +556,19 @@ def _pack25(ids: np.ndarray) -> np.ndarray:
 
 def _unpack25(buf: np.ndarray, d: int) -> np.ndarray:
     g = buf.reshape(-1, 25)
-    w = np.ascontiguousarray(g[:, :24]).view("<u8")
+    w = g[:, :24].copy().view("<u8")
     w0, w1, w2 = w[:, 0], w[:, 1], w[:, 2]
     b24 = g[:, 24].astype(np.uint64)
     mask = np.uint64(SENTINEL_25)
-    out = np.stack([
-        w0 & mask,
-        (w0 >> 25) & mask,
-        ((w0 >> 50) | (w1 << 14)) & mask,
-        (w1 >> 11) & mask,
-        (w1 >> 36) & mask,
-        ((w1 >> 61) | (w2 << 3)) & mask,
-        (w2 >> 22) & mask,
-        ((w2 >> 47) | (b24 << 17)) & mask,
-    ], axis=1).astype(np.int32)
+    out = np.empty((len(w0), 8), dtype=np.int32)
+    out[:, 0] = w0 & mask
+    out[:, 1] = (w0 >> 25) & mask
+    out[:, 2] = ((w0 >> 50) | (w1 << 14)) & mask
+    out[:, 3] = (w1 >> 11) & mask
+    out[:, 4] = (w1 >> 36) & mask
+    out[:, 5] = ((w1 >> 61) | (w2 << 3)) & mask
+    out[:, 6] = (w2 >> 22) & mask
+    out[:, 7] = ((w2 >> 47) | (b24 << 17)) & mask
     out[out == SENTINEL_25] = -1
     return out.reshape(-1, d)
 
@@ -1424,6 +1485,12 @@ class VecDB:
             q_rot_raw = _rht2(q, signs1, signs2, perm64) if qmode in (0, 1) else None
             q_rot_bc = _rht2(q_c / max(n_q, 1e-8), signs1, signs2, perm64) if need_mu else None
             sum_qrot_bc = float(np.sum(q_rot_bc)) if q_rot_bc is not None else 0.0
+            if q_rot_bc is not None and (qmode == 3 or emode == 1):
+                lut1b = np.ascontiguousarray((_BITS8_256 @ q_rot_bc.reshape(8, 8).T).T)
+                lut2b = np.ascontiguousarray((_Q2_256 @ q_rot_bc.reshape(4, 16)).T) if qmode == 3 else None
+            else:
+                lut1b = None
+                lut2b = None
 
             t1 = None
             if qmode in (0, 1):
@@ -1479,13 +1546,14 @@ class VecDB:
             cand_heap = []   # min-heap of (dist, node_id) where dist = 1.0 - sim
             res_heap = []    # min-heap of (-dist, node_id) -> res_heap[0] is worst kept
             rr_heap = []     # min-heap of (-dist, node_id) for top-R 3-bit refined pool (qmode==3)
+            top10_heap = []  # bounded size-top_k min-heap tracking top-k of rr_heap (qmode==3) or res_heap
 
             if emode == 0:
                 ent_raw = np.frombuffer(io.read_all_bytes(self._f("entry.bin")),
                                         dtype=np.uint8).reshape(n_ent, 4 + code_bytes)
                 ent_ids = np.ascontiguousarray(ent_raw[:, :4]).view("<u4").ravel()
                 if qmode == 3:
-                    ent_s1, msb_d, fa_d, _ = _score_1bit(ent_raw[:, 4:], q_rot_bc, sum_qrot_bc, n_q, q_const)
+                    ent_s1, msb_d, fa_d, _ = _score_1bit(ent_raw[:, 4:], q_rot_bc, sum_qrot_bc, n_q, q_const, lut1b)
                     io.dist(n_ent, 12)
                     ks = min(n_ent, k_seed)
                     top_ix = np.argpartition(-ent_s1, ks - 1)[:ks] if ks < n_ent else np.arange(n_ent)
@@ -1495,17 +1563,22 @@ class VecDB:
                     # Map sorted seed_ids back to top_ix order
                     ord_s = np.argsort(ent_ids[top_ix])
                     seed_s3 = _score_ex2b(ex_raw, msb_d[top_ix[ord_s]], fa_d[top_ix[ord_s]],
-                                          q_rot_bc, sum_qrot_bc, n_q, q_const)
+                                          q_rot_bc, sum_qrot_bc, n_q, q_const, lut2b)
                     io.dist(len(seed_ids), 18)
                     for nid, sc in zip(seed_ids.tolist(), seed_s3.tolist()):
                         visited.add(nid)
                         d_v = 1.0 - min(1.0, max(-1.0, sc))
+                        item = (-d_v, nid)
                         heapq.heappush(cand_heap, (d_v, nid))
-                        heapq.heappush(res_heap, (-d_v, nid))
+                        heapq.heappush(res_heap, item)
                         if len(rr_heap) < rr_cap:
-                            heapq.heappush(rr_heap, (-d_v, nid))
+                            heapq.heappush(rr_heap, item)
                         elif d_v < -rr_heap[0][0]:
-                            heapq.heapreplace(rr_heap, (-d_v, nid))
+                            heapq.heapreplace(rr_heap, item)
+                        if len(top10_heap) < top_k:
+                            heapq.heappush(top10_heap, item)
+                        elif item > top10_heap[0]:
+                            heapq.heapreplace(top10_heap, item)
                 else:
                     ent_sc = score_single_modes(ent_raw[:, 4:])
                     ks = min(n_ent, k_seed)
@@ -1514,8 +1587,13 @@ class VecDB:
                         nid = int(ent_ids[ix])
                         visited.add(nid)
                         d_v = 1.0 - min(1.0, max(-1.0, float(ent_sc[ix])))
+                        item = (-d_v, nid)
                         heapq.heappush(cand_heap, (d_v, nid))
-                        heapq.heappush(res_heap, (-d_v, nid))
+                        heapq.heappush(res_heap, item)
+                        if len(top10_heap) < top_k:
+                            heapq.heappush(top10_heap, item)
+                        elif item > top10_heap[0]:
+                            heapq.heapreplace(top10_heap, item)
             else:
                 # L1 sparse navigation walk (184 B/record: 4B l0_id | 12B self_c1 | 24B nbrs | 144B nbr_c1)
                 l1_path = self._f("L1_nav.bin")
@@ -1523,7 +1601,7 @@ class VecDB:
                 seen_l1 = {cur_l1}
                 cur_rec = np.frombuffer(io.read_bytes(l1_path, cur_l1 * 184, 184), dtype=np.uint8)
                 cur_l0 = int(cur_rec[:4].view("<u4")[0])
-                s0_l1, _, _, _ = _score_1bit(cur_rec[4:16].reshape(1, 12), q_rot_bc, sum_qrot_bc, n_q, q_const)
+                s0_l1, _, _, _ = _score_1bit(cur_rec[4:16].reshape(1, 12), q_rot_bc, sum_qrot_bc, n_q, q_const, lut1b)
                 io.dist(1, 12)
                 cur_sim = float(s0_l1[0])
                 scored_l1 = [(cur_sim, cur_l1)]
@@ -1536,7 +1614,7 @@ class VecDB:
                         break
                     for ix in ix_u:
                         seen_l1.add(int(nbrs[ix]))
-                    s1_l1, _, _, _ = _score_1bit(inl[ix_u], q_rot_bc, sum_qrot_bc, n_q, q_const)
+                    s1_l1, _, _, _ = _score_1bit(inl[ix_u], q_rot_bc, sum_qrot_bc, n_q, q_const, lut1b)
                     io.dist(len(ix_u), 12)
                     if L1_SEEDS > 1:
                         for j_pos, sc_l1 in zip(ix_u, s1_l1.tolist()):
@@ -1572,43 +1650,50 @@ class VecDB:
                     visited.add(sid)
                 c0 = io.gather(c_main_path, seed_arr, code_bytes)
                 if qmode == 3:
-                    _, msb0, fa0, _ = _score_1bit(c0, q_rot_bc, sum_qrot_bc, n_q, q_const)
+                    _, msb0, fa0, _ = _score_1bit(c0, q_rot_bc, sum_qrot_bc, n_q, q_const, lut1b)
                     io.dist(len(seed_arr), 12)
                     ex0 = io.gather(c_ex_path, seed_arr, 18)
-                    seed_scores = _score_ex2b(ex0, msb0, fa0, q_rot_bc, sum_qrot_bc, n_q, q_const).tolist()
+                    seed_scores = _score_ex2b(ex0, msb0, fa0, q_rot_bc, sum_qrot_bc, n_q, q_const, lut2b).tolist()
                     io.dist(len(seed_arr), 18)
                 else:
                     seed_scores = score_single_modes(c0).tolist()
                 for nid, sc_s in zip(seed_arr.tolist(), seed_scores):
                     d_ent = 1.0 - min(1.0, max(-1.0, float(sc_s)))
+                    item = (-d_ent, nid)
                     heapq.heappush(cand_heap, (d_ent, nid))
-                    heapq.heappush(res_heap, (-d_ent, nid))
+                    heapq.heappush(res_heap, item)
                     if qmode == 3:
                         if len(rr_heap) < rr_cap:
-                            heapq.heappush(rr_heap, (-d_ent, nid))
+                            heapq.heappush(rr_heap, item)
                         elif d_ent < -rr_heap[0][0]:
-                            heapq.heapreplace(rr_heap, (-d_ent, nid))
+                            heapq.heapreplace(rr_heap, item)
+                    if len(top10_heap) < top_k:
+                        heapq.heappush(top10_heap, item)
+                    elif item > top10_heap[0]:
+                        heapq.heapreplace(top10_heap, item)
 
             # 3. Base-Layer Adaptive Beam Search
             expansions = 0
             no_change = 0
             prev_top10 = ()
+            heappush = heapq.heappush
+            heappop = heapq.heappop
+            heapreplace = heapq.heapreplace
+            visited_add = visited.add
 
             while cand_heap and expansions < max_exp:
                 d_cur = cand_heap[0][0]
                 if len(res_heap) >= ef_cap and d_cur > -res_heap[0][0]:
                     break
 
-                if use_abs and expansions >= min_exp and len(res_heap) >= top_k:
-                    src_heap = rr_heap if (qmode == 3 and len(rr_heap) >= top_k) else res_heap
-                    top_k_items = heapq.nlargest(top_k, src_heap)
-                    d_10 = max(-top_k_items[-1][0], 0.008)
+                if use_abs and expansions >= min_exp and len(top10_heap) >= top_k:
+                    d_10 = max(-top10_heap[0][0], 0.008)
                     if d_cur > d_10 * (1.0 + gamma):
                         break
 
                 exp_ids = []
                 while cand_heap and len(exp_ids) < batch and (expansions + len(exp_ids)) < max_exp:
-                    dc, u = heapq.heappop(cand_heap)
+                    dc, u = heappop(cand_heap)
                     if len(res_heap) >= ef_cap and dc > -res_heap[0][0]:
                         break
                     exp_ids.append(u)
@@ -1661,17 +1746,18 @@ class VecDB:
                 nb = nb[nb >= 0]
 
                 unvis = []
+                unvis_append = unvis.append
                 for v in nb.tolist():
                     if v not in visited:
-                        visited.add(v)
-                        unvis.append(v)
+                        visited_add(v)
+                        unvis_append(v)
 
                 if unvis:
                     unvis_arr = np.sort(np.asarray(unvis, dtype=np.int64))
                     c_raw = io.gather(c_main_path, unvis_arr, code_bytes)
                     if qmode == 3:
                         s1, msb_dots, f_add, f_res1 = _score_1bit(
-                            c_raw, q_rot_bc, sum_qrot_bc, n_q, q_const)
+                            c_raw, q_rot_bc, sum_qrot_bc, n_q, q_const, lut1b)
                         io.dist(len(unvis_arr), 12)
                         nx2 = np.maximum(one_plus_mu2 - 2.0 * f_add, 1e-6)
                         f_err = np.sqrt(np.maximum(64.0 * (f_res1 ** 2) - nx2, 0.0) / 63.0)
@@ -1688,42 +1774,54 @@ class VecDB:
                             surv_ids = unvis_arr[surv_ix]
                             ex_raw = io.gather(c_ex_path, surv_ids, 18)
                             s3 = _score_ex2b(ex_raw, msb_dots[surv_ix], f_add[surv_ix],
-                                             q_rot_bc, sum_qrot_bc, n_q, q_const)
+                                             q_rot_bc, sum_qrot_bc, n_q, q_const, lut2b)
                             io.dist(len(surv_ids), 18)
-                            for nid, sc in zip(surv_ids.tolist(), s3.tolist()):
-                                d_v = 1.0 - min(1.0, max(-1.0, sc))
+                            d3_list = (1.0 - np.clip(s3, -1.0, 1.0).astype(np.float64)).tolist()
+                            for nid, d_v in zip(surv_ids.tolist(), d3_list):
+                                item = (-d_v, nid)
                                 if len(rr_heap) < rr_cap:
-                                    heapq.heappush(rr_heap, (-d_v, nid))
+                                    heappush(rr_heap, item)
                                 elif d_v < -rr_heap[0][0]:
-                                    heapq.heapreplace(rr_heap, (-d_v, nid))
+                                    heapreplace(rr_heap, item)
+                                if len(top10_heap) < top_k:
+                                    heappush(top10_heap, item)
+                                elif item > top10_heap[0]:
+                                    heapreplace(top10_heap, item)
                                 if len(res_heap) < ef_cap or d_v < -res_heap[0][0]:
-                                    heapq.heappush(cand_heap, (d_v, nid))
+                                    heappush(cand_heap, (d_v, nid))
                                     if len(res_heap) < ef_cap:
-                                        heapq.heappush(res_heap, (-d_v, nid))
+                                        heappush(res_heap, item)
                                     else:
-                                        heapq.heapreplace(res_heap, (-d_v, nid))
-                        rej_ix = np.flatnonzero(~surv_mask)
+                                        heapreplace(res_heap, item)
+                        if len(res_heap) < ef_cap:
+                            rej_ix = np.flatnonzero(~surv_mask)
+                        else:
+                            min_sim = 1.0 + res_heap[0][0] - 1e-6
+                            rej_ix = np.flatnonzero((~surv_mask) & (s1 > min_sim))
                         if len(rej_ix) > 0:
                             rej_ids = unvis_arr[rej_ix]
-                            rej_s1 = s1[rej_ix]
-                            for nid, sc1 in zip(rej_ids.tolist(), rej_s1.tolist()):
-                                d_v1 = 1.0 - min(1.0, max(-1.0, sc1))
+                            d1_list = (1.0 - np.clip(s1[rej_ix], -1.0, 1.0).astype(np.float64)).tolist()
+                            for nid, d_v1 in zip(rej_ids.tolist(), d1_list):
                                 if len(res_heap) < ef_cap or d_v1 < -res_heap[0][0]:
-                                    heapq.heappush(cand_heap, (d_v1, nid))
+                                    heappush(cand_heap, (d_v1, nid))
                     else:
                         sc_arr = score_single_modes(c_raw)
-                        for nid, sc in zip(unvis_arr.tolist(), sc_arr.tolist()):
-                            d_v = 1.0 - min(1.0, max(-1.0, sc))
+                        d_list = (1.0 - np.clip(sc_arr, -1.0, 1.0).astype(np.float64)).tolist()
+                        for nid, d_v in zip(unvis_arr.tolist(), d_list):
+                            item = (-d_v, nid)
+                            if len(top10_heap) < top_k:
+                                heappush(top10_heap, item)
+                            elif item > top10_heap[0]:
+                                heapreplace(top10_heap, item)
                             if len(res_heap) < ef_cap or d_v < -res_heap[0][0]:
-                                heapq.heappush(cand_heap, (d_v, nid))
+                                heappush(cand_heap, (d_v, nid))
                                 if len(res_heap) < ef_cap:
-                                    heapq.heappush(res_heap, (-d_v, nid))
+                                    heappush(res_heap, item)
                                 else:
-                                    heapq.heapreplace(res_heap, (-d_v, nid))
+                                    heapreplace(res_heap, item)
 
-                if use_pip and expansions >= min_exp and len(res_heap) >= top_k:
-                    src_heap = rr_heap if (qmode == 3 and len(rr_heap) >= top_k) else res_heap
-                    cur_top10 = tuple(x[1] for x in heapq.nlargest(top_k, src_heap))
+                if use_pip and expansions >= min_exp and len(top10_heap) >= top_k:
+                    cur_top10 = tuple(x[1] for x in heapq.nlargest(top_k, top10_heap))
                     if cur_top10 == prev_top10:
                         no_change += len(exp_ids)
                         if no_change >= patience:

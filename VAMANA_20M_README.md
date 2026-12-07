@@ -37,7 +37,7 @@ python tools/check_counters.py \
   --tech vamana_lm \
   --db OpenSubtitles_en_20M_emb_64.dat \
   --index-path index_20M_tv_t40_8 \
-  --ef 135,1800 \
+  --ef 145,1800 \
   --n 2
 
 # 2. Benchmark the 7 knobs on test_1234 (harder set) and test_777:
@@ -47,7 +47,7 @@ python tools/eval_20m_t40_8.py \
   --queries test_1234_500_emb_64.dat \
   --truth truth_20M_test_1234_500.npy \
   --n 200 \
-  --knobs 65,95,135,210,360,820,1800
+  --knobs 75,100,145,215,370,920,1800
 
 python tools/eval_20m_t40_8.py \
   --db OpenSubtitles_en_20M_emb_64.dat \
@@ -55,7 +55,7 @@ python tools/eval_20m_t40_8.py \
   --queries test_777_500_emb_64.dat \
   --truth truth_20M_test_777_500.npy \
   --n 200 \
-  --knobs 65,95,135,210,360,820,1800
+  --knobs 75,100,145,215,370,920,1800
 ```
 
 ---
@@ -111,12 +111,12 @@ python tools/eval_20m_t40_8.py \
    - Zero-byte `f_error` gating: `sim_ub = s1 + (eps_ub * n_q) * f_err >= sim_thresh` against `rr_heap` (size `max(r_rerank, k // 2)`).
    - Stage 2 (`codes_ex2b.bin`, `18 B`): `16 B` 2-bit LSB extension + `2 B fp16 f_res3` read only for ~`38–42%` passing survivors; rejects enter `cand_heap` only (keeping `res_heap`/`rr_heap` 3-bit clean).
    - Stage 3 (`db_path`, `256 B`): exact float64 cosine rerank of top `r_rerank` candidates + lowest-ID tiebreak.
-6. **ABS Early Stop, Adaptive Schedule & Parallel `os.pread` I/O:**
-   - `STOP_MODE = "abs"`: stops when `cand_heap[0].dist > d_10 * (1 + gamma)` (`~9–11%` cost savings, zero recall drop).
+6. **ABS Early Stop, Adaptive Schedule & Latency-Optimized I/O:**
+   - `STOP_MODE = "abs"`: stops when `cand_heap[0].dist > d_10 * (1 + gamma)` (`~9–11%` cost savings, zero recall drop), using an `O(1)` bounded `top10_heap`.
    - Adaptive precision by knob:
-     - `k < 1100`: `EPS_UB_LOW = 1.10`, `R_MAX_LOW = 110` (`R_SCALE_LOW = 0.45`), `40` neighbors.
+     - `k < 1100`: `EPS_UB_LOW = 1.20`, `R_MAX_LOW = 150` (`R_SCALE_LOW = 0.52`), `40` neighbors.
      - `k >= 1100`: `EPS_UB = 1.35`, `R_MAX = 260` (`R_SCALE = 0.60`), `40 + 8` neighbors.
-   - `_QueryIO.gather`: merges gap-0 contiguous IDs and uses `ThreadPoolExecutor(READ_WORKERS = 8)` parallel `os.pread` (Linux) / `seek+readinto` (Windows) whenever `n_runs >= 24`, plus `BATCH = 1 / 2 / 4 / 8` (`BATCH_XLARGE = 8` for `k >= 700`).
+   - Zero-recall-loss latency optimizations: unbuffered `buffering=0` random I/O, `READ_WORKERS = 4` + `PAR_THRESH = 12` (`os.pread` on Linux, `seek+readinto` on Windows), preallocated `_unpack25`, and per-query `(8, 256)` / `(16, 256)` byte LUTs for `_score_1bit` / `_score_ex2b`, plus `BATCH = 1 / 2 / 4 / 8` (`BATCH_XLARGE = 8` for `k >= 700`).
 
 ---
 
@@ -164,6 +164,10 @@ python tools/eval_20m_t40_8.py \
 ---
 
 ## 5. Verified 20M Performance (`index_20M_tv_t40_8`, `ALL COUNTERS MATCH`)
+
+### Final Latency-Optimized Verification (`READ_WORKERS=4, PAR_THRESH=12/24`, `ALL COUNTERS MATCH`)
+- **`test_1234` (`200q`, knobs `75,100,145,215,370,920,1800`):** Score **`53.39`** (`0.9815` @ `k=920`: `371 ms` mean / `682 ms` max; **`0.9930` @ `k=1800`**: **`816 ms` mean / `1.35 s` p99 / `1.50 s` max**; `4.63 MB` peak `tracemalloc` heap; rotated `PAR_THRESH=12` check: `798.4 ms` mean @ `k=1800`).
+- **`test_777` (`200q`, knobs `75,100,145,215,370,920,1800`):** Score **`52.12`** (`0.9935` @ `k=920`, **`0.9980` @ `k=1800`**).
 
 ### Baseline 200-Query Verification (`R_MAX=220, EPS_UB=1.35` global, `READ_WORKERS=4, BATCH_LARGE=4`)
 | Query Set (`200q`) | Score | C@0.75 | C@0.80 | C@0.85 | C@0.90 | C@0.95 | C@0.98 | C@0.99 | MaxRec | ms/q@960 | p99@1250 |
