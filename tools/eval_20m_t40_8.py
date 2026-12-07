@@ -39,7 +39,7 @@ def main():
     ap.add_argument("--queries", default="test_1234_500_emb_64.dat")
     ap.add_argument("--truth", default="truth_20M_test_1234_500.npy")
     ap.add_argument("--n", type=int, default=200)
-    ap.add_argument("--knobs", default="75,100,145,215,370,920,1800")
+    ap.add_argument("--knobs", default="90,130,210,440,1100,1300,1650")
     args = ap.parse_args()
 
     knobs = [int(x.strip()) for x in args.knobs.split(",") if x.strip()]

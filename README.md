@@ -58,7 +58,7 @@ results, bytes_read, dist_bytes = db.retrieve(queries, 1800)                    
 
 Use `new_db=False` with the downloaded index.
 
-**Submitted 7 knobs: `75, 100, 145, 215, 370, 920, 1800`**
+**Submitted 7 knobs: `90, 130, 210, 440, 1100, 1300, 1650`**
 
 ## 4. Verified Results (20M database, 200 queries per set)
 

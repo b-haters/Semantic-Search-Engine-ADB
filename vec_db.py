@@ -4,7 +4,7 @@ vec_db.py  --  Two-Tier Trajectory Vamana (40+8) + Split-RaBitQ On-Disk Search
 
 Default index folder: "<database file name without .dat>_vamana_index"
   (OpenSubtitles_en_20M_emb_64_vamana_index/ for OpenSubtitles_en_20M_emb_64.dat)
-Submitted knob values: 75, 100, 145, 215, 370, 920, 1800
+Submitted knob values: 90, 130, 210, 440, 1100, 1300, 1650
 
 Requires only Python stdlib, NumPy, and SciPy. Supports swapping quantizers
 ("lm3", "lm4", "lm3b", "split13", "rq3", "rq2"), entry structures ("table64",
@@ -1914,7 +1914,7 @@ if __name__ == "__main__":
     exact = demo_rows.astype(np.float64) @ Q.astype(np.float64).T
     truth = [list(np.lexsort((np.arange(len(demo_rows)), -exact[:, i]))[:10])
              for i in range(len(Q))]
-    for ef in (75, 100, 145, 215, 370, 920, 1800):
+    for ef in (90, 130, 210, 440, 1100, 1300, 1650):
         t0 = time.time()
         res, b, d = db.retrieve(Q, ef, 10)
         print(f"ef={ef:<5d} recall={recall_at_k(res, truth):.3f}  "
