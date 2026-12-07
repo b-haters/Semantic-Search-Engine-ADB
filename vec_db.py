@@ -31,12 +31,15 @@ ROW_BYTES = DIMENSION * FLOAT32_ELEMENT_SIZE
 INDEX_SUFFIX = "_vamana_index"
 
 # ---- Configurable build & query parameters ----
-QUANT = "lm3b"            # "lm3" | "lm4" | "lm3b" | "split13" | "rq3" | "rq2"
-ENTRY_MODE = "table64"    # "table64" | "l1nav"
-PACK_MODE = "pack25"      # "pack25" | "twotier60"
+QUANT = "split13"         # "lm3" | "lm4" | "lm3b" | "split13" | "rq3" | "rq2"
+ENTRY_MODE = "l1nav"      # "table64" | "l1nav"
+PACK_MODE = "pack25_tier" # "pack25" | "twotier60" | "pack25_tier"
 STOP_MODE = "abs"         # "none" | "pip" | "abs" | "abs_pip"
 
-D0 = 24                   # graph out-degree (multiple of 8 for pack25)
+D0 = 48                   # full graph out-degree (multiple of 8 for pack25)
+D_LOCAL = 28              # closest local edges kept in core tier (pmode == 2)
+D_CORE = 40               # core tier degree (28 closest + 12 tail highways; multiple of 8)
+D_EXT1 = 8                # middle extension tier degree read when k >= EXT1_KNOB (multiple of 8)
 PART_NODES = 10_000_000   # max nodes per graph_*.bin file (< 2 GB)
 N_ENTRIES = 64            # medoids for table64
 L1_CLUSTERS_20M = 32_768  # target medoids at 20M (scales proportionally on subsets)
@@ -44,7 +47,7 @@ L1_DEGREE = 12            # out-degree of L1_nav.bin
 K_SEED = 3                # seeded entry nodes for table64
 
 # ---- Graph build parameters ----
-ALPHA = 1.0               # Vamana RobustPrune slack (1.0 preserves angular diversity at D=24)
+ALPHA = 1.2               # Vamana RobustPrune slack (preserves long-range highways)
 HW_SLOTS = 0              # Split-Budget highway slots (0 = uniform ALPHA; >0 = D0-HW_SLOTS local + HW_SLOTS highway)
 ALPHA_HW = 1.2            # RobustPrune slack for highway slots
 KC = 96                   # exact k-NN candidates per point
@@ -53,8 +56,8 @@ CLUSTER_SIZE = 1500       # points per k-means cluster
 SAMPLE = 1_000_000        # training sample size
 LM_ITERS = 25             # 1D Lloyd-Max iterations
 GRAPH_KMEANS_ITERS = 10
-REFILL_SLOTS = True       # refill pruned slots for near-duplicate connectivity
-MIN_DEGREE = 12           # minimum floor when REFILL_SLOTS=False
+REFILL_SLOTS = False      # keep pruned angular diversity without flooding weak slots
+MIN_DEGREE = 2            # minimum floor when REFILL_SLOTS=False
 CHUNK = 1_000_000
 BIG_BYTES = 256 * 2**20
 FWD_MEM = 900_000_000
@@ -1344,7 +1347,6 @@ class VecDB:
                 best_local = int(np.argmax(_f32(X[a:b]) @ C[c]))
                 medoids.append(a + best_local)
         medoid_ids = np.asarray(medoids, dtype=np.int32)
-        np.save(self._f("medoids.npy"), medoid_ids)
 
         # 2. Build Flat Vamana Graph
         big = n * D0 * 4 > BIG_BYTES
@@ -1381,23 +1383,36 @@ class VecDB:
             fits_20m_scale += int((n_far <= 7).sum())
         log(f"mean degree={deg_sum/n:.1f}; nodes with <=7 global edges (scaled ±{loc_thresh}): {fits_20m_scale/n:.2%}")
 
-        # Write graph_*.bin
+        # Write graph_*.bin (and graph_ext1_*.bin for highway-preserving two-tier pmode == 2)
         pmode = PACK_CODES[PACK_MODE]
         for p in range(0, n, PART_NODES):
             e = min(p + PART_NODES, n)
-            with open(self._f(f"graph_{p // PART_NODES}.bin"), "wb") as fg:
-                for s in range(p, e, CHUNK):
-                    se = min(s + CHUNK, e)
-                    arr = np.array(out[s:se])
-                    if pmode == 0:
-                        fg.write(_pack25(arr).tobytes())
-                    else:
-                        buf, _, _ = _pack_twotier60(arr, s)
-                        fg.write(buf.tobytes())
+            part_id = p // PART_NODES
+            if pmode == 2:
+                with open(self._f(f"graph_{part_id}.bin"), "wb") as fg, \
+                     open(self._f(f"graph_ext1_{part_id}.bin"), "wb") as fe1:
+                    for s in range(p, e, CHUNK):
+                        se = min(s + CHUNK, e)
+                        arr = np.array(out[s:se])
+                        core = np.concatenate([arr[:, :D_LOCAL], arr[:, D_LOCAL + D_EXT1:D0]], axis=1)
+                        ext1 = arr[:, D_LOCAL:D_LOCAL + D_EXT1]
+                        fg.write(_pack25(core).tobytes())
+                        fe1.write(_pack25(ext1).tobytes())
+            else:
+                with open(self._f(f"graph_{part_id}.bin"), "wb") as fg:
+                    for s in range(p, e, CHUNK):
+                        se = min(s + CHUNK, e)
+                        arr = np.array(out[s:se])
+                        if pmode == 0:
+                            fg.write(_pack25(arr).tobytes())
+                        else:
+                            buf, _, _ = _pack_twotier60(arr, s)
+                            fg.write(buf.tobytes())
 
         # 3. Encode codes + entry + meta.bin
+        d0_meta = (D_CORE | (D_EXT1 << 8)) if pmode == 2 else D0
         encode_codes_and_entry(X, out, medoid_ids, self.index_path, QUANT, ENTRY_MODE,
-                               PACK_MODE, D0, PART_NODES, K_SEED, log)
+                               PACK_MODE, d0_meta, PART_NODES, K_SEED, log)
 
         del out, X
         gc.collect()
