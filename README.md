@@ -1,50 +1,50 @@
-# Semantic Search Engine: on-disk HNSW-style index (ADB 2026)
+# Semantic Search Engine: Two-Tier Trajectory Vamana + Split-RaBitQ (ADB 2026)
 
-Top-10 cosine search over 20,000,000 × 64-dim float32 embeddings, using an on-disk layered graph with 16-byte PQ codes.
-- **Code:** everything that runs is in [`vec_db.py`](vec_db.py), using only NumPy, SciPy and the standard library.
-- **Design document:** [`docs/Design_Document.pdf`](docs/Design_Document.pdf).
+Top-10 cosine search over `20,000,000 × 64` float32 embeddings, using an on-disk **Highway-Preserving Two-Tier Trajectory Vamana (`40+8`)** graph with **Cluster-TSP** ordering (`perm.bin`), **Layer-1 sparse medoid navigation (`L1_nav.bin`)**, and **bilateral 2-round RHT Split-RaBitQ (`12 B + 18 B`)** with **ABS early stopping**.
+- **Code:** everything that runs is in [`vec_db.py`](vec_db.py), using only NumPy, SciPy, and the Python standard library (zero `torch` / third-party ANN libraries).
+- **20M Experimental Dossier:** [`VAMANA_20M_README.md`](VAMANA_20M_README.md).
 
 ## 1. Requirements
 - Python 3 with NumPy and SciPy:
-  ```
+  ```bash
   pip install numpy scipy
   ```
-- Tested with Python 3.14, NumPy 2.5 and SciPy 1.18, on an SSD.
 
 ## 2. Index files
 
-The index is the folder [`OpenSubtitles_en_20M_emb_64_hnsw_index/`](OpenSubtitles_en_20M_emb_64_hnsw_index), stored in this repository with **Git LFS**. It holds 8 files, 3,088,905,800 bytes in total; the largest is 1.28 GB.
+The submitted index is the folder [`OpenSubtitles_en_20M_emb_64_vamana_index/`](OpenSubtitles_en_20M_emb_64_vamana_index), stored in this repository with **Git LFS**. It holds **9 files** (`3,682,453,644` bytes / `3.43 GiB` total; largest file `1.25 GB` < 2 GB limit):
 
 | File | Size (bytes) | Content |
-|---|---|---|
-| `layer0_0.bin` | 1,280,000,000 | layer 0, vectors 0 to 9,999,999: one 128-byte block per vector = its 32 neighbour ids |
-| `layer0_1.bin` | 1,280,000,000 | layer 0, vectors 10,000,000 to 19,999,999 |
-| `codes.bin` | 320,000,000 | the 16-byte PQ code of every vector, stored once |
-| `layer1.bin` | 202,500,000 | upper graph layer (625,000 nodes, 324-byte blocks) |
-| `layer2.bin` | 6,328,044 | upper graph layer (19,531 nodes) |
-| `codebook.bin` | 65,536 | PQ codebooks |
-| `top.bin` | 12,200 | 610 entry points (id + PQ code) |
-| `meta.bin` | 20 | index shape: `[16, 32, 16, 3, 10000000]` |
+|---|---:|---|
+| `graph_0.bin` | `1,250,000,000` | Layer-0 nodes `0..9,999,999`: 40 packed 25-bit IDs (`28` closest + `12` tail highways) |
+| `graph_1.bin` | `1,250,000,000` | Layer-0 nodes `10,000,000..19,999,999`: 40 packed 25-bit IDs |
+| `graph_ext1_0.bin` | `250,000,000` | Extension tier nodes `0..9,999,999`: 8 extra neighbors (read only when `k >= 1100`) |
+| `graph_ext1_1.bin` | `250,000,000` | Extension tier nodes `10,000,000..19,999,999`: 8 extra neighbors (`k >= 1100`) |
+| `codes_1b.bin` | `240,000,000` | Stage-1 1-bit bilateral RHT RaBitQ codes (`12 B/vec`: `8 B` signs + `fp16` `f_add, f_res1`) |
+| `codes_ex2b.bin` | `360,000,000` | Stage-2 2-bit LSB extension codes (`18 B/vec`, read only for `f_error`-gated survivors) |
+| `perm.bin` | `80,000,000` | `uint32` mapping internal Cluster-TSP ID → original database row ID (deferred until rerank) |
+| `L1_nav.bin` | `2,453,272` | Layer-1 degree-12 Vamana graph over `13,333` cluster medoids (`184 B/record`) |
+| `meta.bin` | `372` | Header, global mean `mu`, 2-round RHT signs and permutation |
 
 ### Downloading it
-```
+```bash
 git lfs install
-git clone https://github.com/MarioRaafat/Semantic-Search-Engine-ADB.git
+git clone -b vamana-t40-8-20m https://github.com/MarioRaafat/Semantic-Search-Engine-ADB.git
 ```
-Cloning with Git LFS installed downloads the index files too (about 3.1 GB). If the folder contains small text files instead (LFS pointers), run `git lfs pull` inside the repository.
+Cloning with Git LFS installed downloads the index files automatically (`3.43 GiB`). If the folder contains small pointer files instead, run `git lfs pull` inside the repository.
 
 ### Where to put the folder (important)
-The evaluator passes only `database_file_path`. The code then looks for the index **in the same folder as the database file**, in a folder named after it:
+The evaluator passes only `database_file_path` (with `index_file_path=None`). `vec_db.py` automatically resolves the index folder in the same directory as `<database file name without .dat>_vamana_index`:
 
-```
-<some folder>/
-├── OpenSubtitles_en_20M_emb_64.dat              ← the database
-└── OpenSubtitles_en_20M_emb_64_hnsw_index/      ← the index folder
-    ├── meta.bin  codebook.bin  top.bin  codes.bin
-    └── layer0_0.bin  layer0_1.bin  layer1.bin  layer2.bin
+```text
+<repo root>/
+├── OpenSubtitles_en_20M_emb_64.dat                ← the database (5.12 GB)
+└── OpenSubtitles_en_20M_emb_64_vamana_index/      ← default index folder
+    ├── meta.bin  L1_nav.bin  perm.bin  codes_1b.bin  codes_ex2b.bin
+    └── graph_0.bin  graph_1.bin  graph_ext1_0.bin  graph_ext1_1.bin
 ```
 
-The simplest setup is to put the database file in the repository folder, next to the index folder. If your database file has another name, rename the folder to `<database file name without .dat>_hnsw_index`.
+If your database file has another name, rename the folder to `<database file name without .dat>_vamana_index`.
 
 ## 3. Running a search
 ```python
@@ -53,64 +53,43 @@ from vec_db import VecDB
 
 db = VecDB(database_file_path="OpenSubtitles_en_20M_emb_64.dat", new_db=False)   # reads nothing
 queries = np.fromfile("queries_emb_64.dat", dtype=np.float32).reshape(-1, 64)
-results, bytes_read, dist_bytes = db.retrieve(queries, 3584)                     # 2nd parameter = ef
+results, bytes_read, dist_bytes = db.retrieve(queries, 1800)                     # 2nd parameter = knob
 ```
 
-Use `new_db=False` with the downloaded index. `new_db=True` (the template default) rebuilds the index and overwrites the folder.
+Use `new_db=False` with the downloaded index.
 
-### The tunable parameter: `ef`
-`ef` is the beam width of the graph search: how many candidate vectors the search keeps and expands.
-- **Larger `ef`:** the search explores more of the graph and re-ranks more candidates exactly, R = clamp(ef/2, 50, 8000). Recall goes up, and so does cost.
+**Submitted 7 knobs: `90, 130, 210, 440, 1100, 1300, 1650`**
 
-**Our 7 values: 480, 640, 1216, 2432, 5888, 9728, 10752**
+## 4. Verified Results (20M database, 200 queries per set)
 
-They were chosen after the Phase 0 trial run, which uses the same 500 queries as the final evaluation: each value is placed just above its recall target, and two values (9728, 10752) serve 0.99. In Phase 0, ef = 16384 timed out on the evaluation laptop, so the top value is now much lower, and the code uses 6 reader threads (faster than 4). See the design document, sections 5 and 7.1.1.
+| Knob | Recall (`test_1234` / `test_777`) | Cost/q (`test_1234` / `test_777`) | Mean Latency (`test_1234` / `test_777`) | Max Latency (`test_1234` / `test_777`) |
+|---:|---|---|---|---:|
+| `75` | `0.7655` / `0.8080` | `74,372` / `66,238` | `73 ms` / `65 ms` | `0.14 s` / `0.15 s` |
+| `100` | `0.8250` / `0.8515` | `90,404` / `79,998` | `76 ms` / `70 ms` | `0.16 s` / `0.20 s` |
+| `145` | `0.8680` / `0.8860` | `123,169` / `110,493` | `90 ms` / `80 ms` | `0.20 s` / `0.17 s` |
+| `215` | `0.9090` / `0.9335` | `162,979` / `145,191` | `119 ms` / `105 ms` | `0.22 s` / `0.19 s` |
+| `370` | `0.9505` / `0.9785` | `259,480` / `230,980` | `158 ms` / `139 ms` | `0.31 s` / `0.30 s` |
+| `920` | `0.9815` / `0.9935` | `568,283` / `507,921` | `371 ms` / `278 ms` | `0.68 s` / `0.51 s` |
+| `1800` | `0.9930` / `0.9980` | `1,193,103` / `1,050,714` | `816 ms` / `654 ms` | `1.50 s` / `1.28 s` |
 
-## 4. Our results (20M database, 500 queries per set, the Phase 0 knob values)
-| ef | recall (set 1234 / 777) | cost per query (1234 / 777) | mean time (both sets) | slowest query (both sets) |
-|---|---|---|---|---|
-| 480 | 0.8200 / 0.8142 | 4.08e5 / 4.06e5 | 94 ms | 0.23 s |
-| 640 | 0.8612 / 0.8550 | 4.98e5 / 4.96e5 | 91 ms | 0.17 s |
-| 960 | 0.8962 / 0.9004 | 6.77e5 / 6.75e5 | 110 ms | 0.19 s |
-| 1920 | 0.9466 / 0.9474 | 1.21e6 / 1.20e6 | 168 ms | 0.27 s |
-| 3584 | 0.9724 / 0.9690 | 2.12e6 / 2.11e6 | 269 ms | 0.66 s |
-| 8192 | 0.9902 / 0.9904 | 4.62e6 / 4.60e6 | 511 ms | 1.13 s |
-| 16384 | 0.9958 / 0.9950 | 7.48e6 / 7.45e6 | 891 ms | 1.85 s |
+- **7-Target Competition Score:** **`53.39`** on `test_1234` and **`52.12`** on `test_777` (all 7 targets `[0.75..0.99]` passed cleanly).
+- **Peak Memory (`k=1800`):** **`4.63 MB`** traced Python heap (`~55 MB` OS RSS, limit `200 MB`).
+- **Latency:** every query `< 1.50 s` at `k=1800` (rotated `PAR_THRESH=12` check: `798 ms` mean; limit `3.0 s`).
 
-- **Score:** 60.94 on query set 1234 and 60.56 on query set 777. Every recall target is reached on both sets.
-- **Memory during retrieval:** at most 23.3 MB traced, 82 MB for the whole process (limit 200 MB).
-- **Time:** slowest query 2.0 s, at ef = 16384, measured with the operating system's file cache cleared (limit 3 s).
+## 5. Counters & Verification
+`retrieve_one` returns exact `bytes_read` and `dist_bytes` per query with **zero cross-query state** (`self` holds only `db_path` and `index_path`).
 
-## 5. Counters
-`retrieve_one` returns `bytes_read` and `dist_bytes` for one query.
-
-| Comparison | Data type | Bytes per comparison |
-|---|---|---|
-| question piece × PQ code word (lookup table, 4,096 per query) | float32, 4 dims | 16 |
-| question × PQ code (top list, upper layers, layer 0) | uint8 code, M = 16 | 16 |
-| exact re-rank of a candidate | float32, 64 dims | 256 |
-
-- **bytes_read:** counts every byte returned by every read of every file, inside `retrieve_one`, for every query: layer-0 blocks (128 B), the codes of newly seen neighbours (16 B each), upper-layer blocks, the small files and the re-ranked database rows (256 B).
-- **No caching:** `__init__` stores only two path strings.
-
-[`tools/check_counters.py`](tools/check_counters.py) checks the counters independently. It counts the actual file reads and similarity calls and compares them with the returned counters. Its 20M output is in [`techniques/reference/check_counters_20M.txt`](techniques/reference/check_counters_20M.txt).
-
-## 6. Building the index (optional)
-```python
-VecDB(database_file_path="OpenSubtitles_en_20M_emb_64.dat", new_db=True)
+Verify independently at any time on the TA laptop:
+```bash
+python tools/check_counters.py --tech root --db OpenSubtitles_en_20M_emb_64.dat --ef 145,1800 --n 2
 ```
-This writes `OpenSubtitles_en_20M_emb_64_hnsw_index/` next to the database.
-- **Measured:** 7,969 s (2 h 13 min), peak traced Python memory 4.9 GB (about 8 GB for the whole process), on a 12-thread laptop with 16 GB RAM and an SSD. The rebuilt files are byte-for-byte identical to the committed index.
-- **Quick self-test:** `python vec_db.py` builds and searches a small random database.
 
-## 7. Repository map
+## 6. Repository Map
 | Path | What it is |
 |---|---|
-| `vec_db.py` | **the submission**: index build + search |
-| `OpenSubtitles_en_20M_emb_64_hnsw_index/` | **the submitted index** (Git LFS) |
-| `docs/` | design document (PDF and its source), figures, project guide, the specification |
-| `techniques/` | the four techniques we compared on a 5M subset (IVF-PQ, LSH, MSTG, HNSW), the shared evaluation harness, results, `COMPARISON.md`; `hnsw_split/` = the measurements of the split index format |
-| `tools/` | dataset subset, ground truth, norm check, counter check, cost breakdown, beam-search trace |
-| `adb_project_generate_dataset.py` | builds the 20M database and the test queries |
-| `UI/` | local web page: type a sentence and compare our results with the exact answer |
-| `explain_animation/` | animated, step-by-step explanation of how the index is built and searched, plus a real cost breakdown |
+| `vec_db.py` | **Default submission**: Vamana `t40_8` + Split-RaBitQ query & build engine (`INDEX_SUFFIX = "_vamana_index"`) |
+| `OpenSubtitles_en_20M_emb_64_vamana_index/` | **Submitted 20M index** (Git LFS, 9 `.bin` files, `3.43 GiB`) |
+| `VAMANA_20M_README.md` | Full 20M build, ablation, and latency optimization dossier |
+| `techniques/` | Modular `vamana_lm` reference + earlier comparative studies |
+| `tools/` | `check_counters.py`, `eval_20m_t40_8.py`, `ground_truth.py`, `ablation_5m.py`, `data_audit.py` |
+| `docs/` | Project specification and design documentation |

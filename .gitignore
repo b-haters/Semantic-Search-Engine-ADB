@@ -235,6 +235,12 @@ techniques/*/results_*_log.txt
 UI/cache/
 old_*
 rebuild_check_*
+index_20M_tv_*/
+mini_200k_*/
+subset_5M_*/
+tmp_20m_build/
+ADB Phase 0 Run.xlsx
+Generate_embedding_sha_2026.ipynb
 
 # the submitted index IS committed, through Git LFS (see .gitattributes)
-!OpenSubtitles_en_20M_emb_64_hnsw_index/
+!OpenSubtitles_en_20M_emb_64_vamana_index/

@@ -31,26 +31,8 @@ def load(path):
 
 def candidates(db, queries):
     """Returns (Q, CAND) int64 ids of the best float32 scores."""
-    try:
-        import torch
-        dev = "cuda" if torch.cuda.is_available() else "cpu"
-    except ImportError:
-        torch, dev = None, "numpy"
-    print(f"  float32 pass on {dev}")
+    print("  float32 pass on numpy")
     nq = len(queries)
-    if torch is not None:
-        q = torch.from_numpy(np.ascontiguousarray(queries)).to(dev)
-        best_s = torch.full((nq, CAND), -np.inf, device=dev)
-        best_i = torch.full((nq, CAND), -1, dtype=torch.int64, device=dev)
-        for s in range(0, len(db), CHUNK):
-            block = torch.from_numpy(np.array(db[s:s + CHUNK])).to(dev)
-            sc = q @ block.T
-            ids = torch.arange(s, s + block.shape[0], device=dev).expand(nq, -1)
-            all_s = torch.cat([best_s, sc], 1)
-            all_i = torch.cat([best_i, ids], 1)
-            top = torch.topk(all_s, CAND, dim=1).indices
-            best_s, best_i = all_s.gather(1, top), all_i.gather(1, top)
-        return best_i.cpu().numpy()
     best_s = np.full((nq, CAND), -np.inf, dtype=np.float32)
     best_i = np.full((nq, CAND), -1, dtype=np.int64)
     for s in range(0, len(db), CHUNK):

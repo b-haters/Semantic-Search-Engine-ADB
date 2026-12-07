@@ -23,7 +23,10 @@ import time
 import tracemalloc
 
 import numpy as np
-import psutil
+try:
+    import psutil
+except ImportError:
+    psutil = None
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TARGETS = [0.75, 0.80, 0.85, 0.90, 0.95, 0.98, 0.99]
@@ -159,8 +162,7 @@ def main():
 
     build = None
     if a.build:
-        proc = psutil.Process()
-        rss0 = proc.memory_info().rss
+        rss0 = psutil.Process().memory_info().rss if psutil else 0
         tracemalloc.start()
         t0 = time.time()
         db = mod.VecDB(database_file_path=a.db, index_file_path=a.index_path, new_db=True)
