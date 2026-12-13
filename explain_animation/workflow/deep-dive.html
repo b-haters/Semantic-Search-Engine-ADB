@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Animated clustering, centroid ordering, query search, and cost walkthrough for the semantic search engine.">
+<title>Semantic Search — Animated Deep Dive</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #172033; --muted: #596579; --paper: #f3f6fa; --panel: #fff;
+    --line: #d7dfeb; --blue: #315dcc; --blue-soft: #eaf0ff;
+    --green: #15765e; --green-soft: #e5f5ee; --amber: #ab6812;
+    --amber-soft: #fff4dc; --purple: #8056b3; --teal: #27859a;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); line-height: 1.5; }
+  button { font: inherit; }
+  .page { width: min(1120px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 42px; }
+  .topline { display: flex; justify-content: space-between; gap: 12px; }
+  .eyebrow, .kicker { color: var(--blue); font-size: .73rem; font-weight: 820; letter-spacing: .11em; text-transform: uppercase; }
+  .back { color: var(--blue); font-size: .86rem; font-weight: 700; text-decoration: none; }
+  .back:hover { text-decoration: underline; }
+  h1 { margin: 9px 0; font-size: clamp(2rem, 4vw, 3.15rem); letter-spacing: -.045em; line-height: 1.05; }
+  .lede { max-width: 800px; margin: 0; color: var(--muted); }
+  .caveat { margin: 15px 0; padding: 10px 13px; border-left: 4px solid var(--amber); border-radius: 0 9px 9px 0; background: var(--amber-soft); color: #614314; font-size: .9rem; }
+  .nav { display: flex; gap: 7px; overflow-x: auto; margin: 17px 0 10px; padding: 2px 2px 7px; }
+  .nav button, .controls button { flex: 0 0 auto; min-height: 40px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--ink); cursor: pointer; font-size: .82rem; font-weight: 700; }
+  .nav button[aria-current="step"] { border-color: var(--blue); background: var(--blue-soft); color: #24479f; }
+  .controls { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .controls .primary { border-color: var(--blue); background: var(--blue); color: white; }
+  .controls button:disabled { cursor: not-allowed; opacity: .48; }
+  button:focus-visible { outline: 3px solid #91aaff; outline-offset: 2px; }
+  #readout { margin-left: auto; color: var(--muted); font-size: .86rem; font-variant-numeric: tabular-nums; }
+  .stage { overflow: hidden; border: 1px solid var(--line); border-radius: 15px; background: var(--panel); box-shadow: 0 12px 32px rgb(34 49 75 / 8%); }
+  .stage-head { display: flex; justify-content: space-between; gap: 14px; padding: 13px 17px 9px; }
+  .stage-head strong { font-size: .94rem; }
+  .stage-head span { color: var(--muted); font-size: .78rem; }
+  svg { display: block; width: 100%; height: auto; min-height: 300px; background: #f9fbfe; }
+  .info-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(220px, .7fr); gap: 13px; margin-top: 13px; }
+  .info, .callout { padding: 18px 19px; border: 1px solid var(--line); border-radius: 13px; background: #fff; box-shadow: 0 12px 32px rgb(34 49 75 / 8%); }
+  h2 { margin: 5px 0 8px; font-size: 1.35rem; letter-spacing: -.025em; }
+  .info p, .callout p { margin: 0; color: var(--muted); }
+  .callout { background: #18243a; color: #fff; }
+  .callout .kicker { color: #9db5ff; }
+  .callout strong { display: block; margin: 7px 0; font-size: 1.15rem; line-height: 1.25; }
+  .callout p { color: #d0d8e6; font-size: .88rem; }
+  .legend { display: flex; flex-wrap: wrap; gap: 7px 16px; padding: 0 17px 14px; color: var(--muted); font-size: .76rem; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .swatch { width: 11px; height: 11px; border-radius: 50%; }
+  .calcs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-top: 10px; }
+  .calc { padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px; background: #fbfcfe; }
+  .calc small { display: block; color: var(--muted); font-size: .72rem; }
+  .calc strong { display: block; font-size: .98rem; }
+  .hint { margin: 10px 0 0; color: var(--muted); font-size: .78rem; text-align: right; }
+  svg text { fill: var(--ink); font-family: inherit; }
+  .s-title { font-size: 15px; font-weight: 760; }
+  .s-body { font-size: 12px; }
+  .s-small { fill: var(--muted); font-size: 10px; }
+  .s-tiny { fill: var(--muted); font-size: 8px; }
+  .s-mono { fill: #46536a; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; }
+  .point { transition: cx .7s ease, cy .7s ease, fill .35s ease, opacity .3s ease; }
+  .centroid { transition: cx .8s cubic-bezier(.2,.7,.25,1), cy .8s cubic-bezier(.2,.7,.25,1); }
+  .row-bar { transition: x .8s cubic-bezier(.2,.7,.25,1); }
+  .draw-in { animation: rise .5s ease both; }
+  .dash { stroke-dasharray: 6 5; animation: dash .9s linear infinite; }
+  .route { fill: none; stroke-dasharray: 1400; stroke-dashoffset: 1400; animation: route 1.2s ease-out forwards; }
+  .pulse { transform-box: fill-box; transform-origin: center; animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes dash { to { stroke-dashoffset: -22; } }
+  @keyframes route { to { stroke-dashoffset: 0; } }
+  @keyframes pulse { 50% { transform: scale(1.25); } }
+  @media (max-width: 700px) {
+    .page { width: min(100% - 22px, 560px); padding-top: 20px; }
+    .topline { flex-direction: column; }
+    .stage-head { flex-direction: column; gap: 2px; }
+    .info-grid { grid-template-columns: 1fr; }
+    .calcs { grid-template-columns: 1fr; }
+    .hint { text-align: left; }
+    svg { min-height: 220px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header>
+    <div class="topline">
+      <div class="eyebrow">Semantic search · animated technical walkthrough</div>
+      <a class="back" href="index.html">← Back to workflow overview</a>
+    </div>
+    <h1>Build the clusters. Trace the query. Count the cost.</h1>
+    <p class="lede">A small, animated example of the construction and retrieval steps, followed by a cost worksheet using measured counters from the project dossier.</p>
+    <p class="caveat"><strong>Honesty note:</strong> the 2-D points and query graph below are a toy illustration, not the actual 64-D dataset or an exact replay of a particular query. The final cost worksheet is a separate measured example reported in the dossier.</p>
+  </header>
+
+  <nav class="nav" aria-label="Deep dive sections">
+    <button data-step="0">1 · Start</button>
+    <button data-step="1">2 · Assign</button>
+    <button data-step="2">3 · Update</button>
+    <button data-step="3">4 · Repeat</button>
+    <button data-step="4">5 · Order</button>
+    <button data-step="5">6 · Reorder rows</button>
+    <button data-step="6">7 · Query route</button>
+    <button data-step="7">8 · Search + refine</button>
+    <button data-step="8">9 · Exact rerank</button>
+    <button data-step="9">10 · Cost</button>
+  </nav>
+  <div class="controls" aria-label="Animation controls">
+    <button id="back">← Back</button>
+    <button id="next" class="primary">Next →</button>
+    <button id="play" aria-pressed="false">▶ Play</button>
+    <button id="replay">↺ Replay</button>
+    <span id="readout" aria-live="polite"></span>
+  </div>
+
+  <section class="stage" aria-label="Animated diagram">
+    <div class="stage-head">
+      <strong id="stage-title"></strong>
+      <span id="stage-subtitle"></span>
+    </div>
+    <svg id="scene" viewBox="0 0 1000 500" role="img" aria-labelledby="stage-title stage-subtitle">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#66748a"/></marker>
+        <marker id="blue-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#315dcc"/></marker>
+        <marker id="amber-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#ab6812"/></marker>
+      </defs>
+      <g id="drawing"></g>
+    </svg>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <section class="info-grid" aria-live="polite" aria-atomic="true">
+    <article class="info">
+      <div class="kicker" id="phase"></div>
+      <h2 id="title"></h2>
+      <p id="description"></p>
+      <div class="calcs" id="calcs"></div>
+    </article>
+    <aside class="callout">
+      <div class="kicker">Key idea</div>
+      <strong id="fact-title"></strong>
+      <p id="fact-copy"></p>
+    </aside>
+  </section>
+  <p class="hint">Use the buttons, click a section, or press ← / →. “Play” advances automatically; “Replay” restarts the current visual.</p>
+</main>
+<script>
+"use strict";
+
+const NS = "http://www.w3.org/2000/svg";
+const palette = ["#315dcc", "#15765e", "#ab6812"];
+const colors = {blue:"#315dcc", green:"#15765e", amber:"#ab6812", purple:"#8056b3", teal:"#27859a", gray:"#aab5c5"};
+const targetAngles = [8, 128, 248];
+const pointData = [];
+for (let cluster = 0; cluster < targetAngles.length; cluster += 1) {
+  for (let i = 0; i < 12; i += 1) {
+    const offset = ((i * 17 + cluster * 11) % 31) - 15;
+    const angle = (targetAngles[cluster] + offset) * Math.PI / 180;
+    pointData.push({id: cluster * 12 + i, target: cluster, x: Math.cos(angle), y: Math.sin(angle), angle});
+  }
+}
+const initialAngles = [30, 150, 270];
+let centroids = initialAngles.map(deg => [Math.cos(deg * Math.PI / 180), Math.sin(deg * Math.PI / 180)]);
+let labels = Array(pointData.length).fill(-1);
+let updatedCentroids = null;
+let current = 0;
+let intervalId = null;
+let assignmentTimer = null;
+let labelTimer = null;
+const drawing = document.querySelector("#drawing");
+const navButtons = [...document.querySelectorAll(".nav button")];
+const backButton = document.querySelector("#back");
+const nextButton = document.querySelector("#next");
+const playButton = document.querySelector("#play");
+const replayButton = document.querySelector("#replay");
+
+function el(tag, attrs = {}, parent = drawing) {
+  const item = document.createElementNS(NS, tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    if (key === "text") item.textContent = value;
+    else item.setAttribute(key, value);
+  }
+  parent.appendChild(item);
+  return item;
+}
+function txt(x, y, value, cls = "s-body", parent = drawing, extra = {}) {
+  return el("text", {x, y, class:cls, text:value, ...extra}, parent);
+}
+function rect(x, y, w, h, fill="#fff", stroke="#d7dfeb", rx=8, extra={}) {
+  return el("rect", {x, y, width:w, height:h, fill, stroke, rx, "stroke-width":1.4, ...extra});
+}
+function ln(x1,y1,x2,y2,stroke,width=2,extra={}) {
+  return el("line",{x1,y1,x2,y2,stroke,"stroke-width":width,...extra});
+}
+function circle(x,y,r,fill,extra={}) {
+  return el("circle",{cx:x,cy:y,r,fill,...extra});
+}
+function polar(angle, center=[500,250], radius=1) {
+  const a = angle * Math.PI / 180;
+  return [center[0]+Math.cos(a)*radius, center[1]-Math.sin(a)*radius];
+}
+function normalize(v) {
+  const n = Math.hypot(v[0],v[1]) || 1;
+  return [v[0]/n,v[1]/n];
+}
+function dotScore(a,b) { return a[0]*b[0]+a[1]*b[1]; }
+function assignPoints(cs) {
+  return pointData.map(point => {
+    let winner = 0;
+    let best = -Infinity;
+    cs.forEach((center,i) => {
+      const score = dotScore([point.x,point.y],center);
+      if (score > best) { best=score; winner=i; }
+    });
+    return winner;
+  });
+}
+function meanCenters(assignments) {
+  return centroids.map((_, cluster) => {
+    const members = pointData.filter((_, i) => assignments[i] === cluster);
+    if (!members.length) return centroids[cluster];
+    return normalize(members.reduce((sum,p) => [sum[0]+p.x,sum[1]+p.y],[0,0]));
+  });
+}
+const firstLabels = assignPoints(centroids);
+updatedCentroids = meanCenters(firstLabels);
+const settledLabels = assignPoints(updatedCentroids);
+const counts = updatedCentroids.map((_,i)=>settledLabels.filter(x=>x===i).length);
+const centAngles = updatedCentroids.map(c=>Math.atan2(c[1],c[0])*180/Math.PI);
+const route = [];
+const unused = new Set(centAngles.map((_,i)=>i));
+const meanC = updatedCentroids.reduce((sum,c)=>[sum[0]+c[0],sum[1]+c[1]],[0,0]).map(x=>x/updatedCentroids.length);
+let start = 0, startScore = -Infinity;
+updatedCentroids.forEach((c,i)=>{ const score=dotScore(c,meanC); if(score>startScore){start=i;startScore=score;} });
+route.push(start); unused.delete(start);
+while(unused.size) {
+  const from = route[route.length-1];
+  let best=-Infinity, chosen=-1;
+  for (const candidate of unused) {
+    const score=dotScore(updatedCentroids[from],updatedCentroids[candidate]);
+    if(score>best){best=score;chosen=candidate;}
+  }
+  route.push(chosen); unused.delete(chosen);
+}
+
+const readBreakdown = [
+  {label:"Stage-1 codes", value:419184, color:colors.blue},
+  {label:"Stage-2 codes", value:210780, color:colors.purple},
+  {label:"Graph adjacency", value:189600, color:colors.amber},
+  {label:"Exact raw vectors", value:56320, color:colors.green},
+  {label:"perm + L1 + metadata", value:1988, color:colors.teal}
+];
+const measuredBytes = readBreakdown.reduce((sum,item)=>sum+item.value,0);
+const measuredDistBytes = 686828;
+const computationCost = 100 * measuredDistBytes / 256;
+const totalCost = measuredBytes + computationCost;
+
+const steps = [
+  {
+    phase:"1 / 10 · Start with a sample",
+    title:"Spherical k-means begins with seed centroids",
+    description:"For a visible toy, we use 36 unit vectors on a 2-D circle and three initial centroids. Real build: spherical k-means trains 13,333 centroids on a sample, then assigns all 20 million vectors to the nearest centers.",
+    factTitle:"This is a small geometric model",
+    factCopy:"Each dot stands for a sentence embedding; the real vectors have 64 dimensions. The plotted positions are illustrative.",
+    visual:drawInitial
+  },
+  {
+    phase:"2 / 10 · Assign points",
+    title:"Each point joins the centroid with the highest dot product",
+    description:"Spherical assignment evaluates x · c for each centroid c and chooses the largest score. For unit vectors, the largest dot product is the greatest cosine similarity. Watch the sample points receive their first group colors.",
+    factTitle:"Assignment is an argmax",
+    factCopy:"label(x) = argmaxᵢ x · cᵢ. The animation assigns sample points one by one so the grouping process is visible.",
+    visual:drawAssignment
+  },
+  {
+    phase:"3 / 10 · Update centroids",
+    title:"Average each group's members, then normalize",
+    description:"For each group, add the member vectors and divide by the member count. Spherical k-means normalizes that mean to unit length. The diamonds move from the initial seed toward their groups' new mean directions.",
+    factTitle:"Centroid update",
+    factCopy:"cᵢ ← normalize( Σ x / number of members ). This is the direction that best represents the assigned group.",
+    visual:drawUpdate
+  },
+  {
+    phase:"4 / 10 · Repeat until stable",
+    title:"Reassign against the updated centers",
+    description:"The build repeats assignment and normalized-mean updates for the configured iterations. This toy performs another assignment using the updated centers and reports whether any memberships changed.",
+    factTitle:"Build-time iterations",
+    factCopy:"The submitted design reports 10 spherical k-means iterations on the training sample.",
+    visual:drawRepeat
+  },
+  {
+    phase:"5 / 10 · Order cluster centers",
+    title:"Greedy nearest-cosine route: calculate, choose, repeat",
+    description:"The implementation starts at the centroid most aligned with the mean centroid direction. At each hop, it chooses the not-yet-used center with the largest dot product (equivalently, the smallest cosine distance 1 − dot). The table shows the actual toy-vector calculations.",
+    factTitle:"Greedy route, not a global TSP optimum",
+    factCopy:"This nearest-neighbor chain is a fast approximate ordering. The real system uses the same greedy rule over 13,333 learned centroids.",
+    visual:drawOrdering
+  },
+  {
+    phase:"6 / 10 · Reorder rows on disk",
+    title:"Put members of consecutive clusters in consecutive ID ranges",
+    description:"Sort vectors by their cluster's position in the route, then by the primary cluster score. Internal IDs now follow the physical order. perm.bin maps an internal ID back to its original database row when a finalist needs exact reranking.",
+    factTitle:"Ordering improves locality",
+    factCopy:"The route groups likely co-visited vectors into nearby disk runs; it does not change vector contents.",
+    visual:drawPermutation
+  },
+  {
+    phase:"7 / 10 · Route a query",
+    title:"Transform the query, then use the medoid graph for seeds",
+    description:"A query is centered and RHT-transformed. The small degree-12 graph over cluster medoids is greedily walked using inline 1-bit codes; the top three unique medoids seed the large Layer-0 search.",
+    factTitle:"Cheap entry routing",
+    factCopy:"The medoid graph has 13,333 records. It avoids scanning a large static entry-point table.",
+    visual:drawRouting
+  },
+  {
+    phase:"8 / 10 · Search and gate candidates",
+    title:"Expand graph neighbors; spend more bytes only when justified",
+    description:"Beam search expands promising nodes and scores each newly visited neighbor with its 12-byte Stage-1 code. Example gate (toy scores): with threshold .75 and error allowance .08, .70 + .08 = .78 passes for Stage 2; .60 + .08 = .68 is rejected without that read. The knob controls search effort; at k_eff ≥ 1100 it also enables eight extra graph edges. After minimum exploration, ABS stopping can halt when frontier distance exceeds d₁₀ × (1 + γ).",
+    factTitle:"Fast filter → selective refinement",
+    factCopy:"The gate uses the Stage-1 score plus an error bound; it does not need to read Stage-2 bytes for rejected candidates.",
+    visual:drawSearch
+  },
+  {
+    phase:"9 / 10 · Exact rerank",
+    title:"Map finalists to original rows and score the raw vectors",
+    description:"After ABS early stopping, the system reads perm.bin for the shortlist, gathers those original 256-byte float32 rows, computes exact cosine scores in float64, applies the lowest-original-ID tiebreak, and returns top 10. Exactness applies only to candidates that made the shortlist.",
+    factTitle:"Approximate retrieval, exact shortlist ranking",
+    factCopy:"A missed vector cannot be recovered by reranking. The knob raises recall by spending more search effort.",
+    visual:drawRerank
+  },
+  {
+    phase:"10 / 10 · Cost calculation",
+    title:"Measured query: convert counters into the competition cost",
+    description:"The dossier reports a k=1250 counter example: 877,872 bytes read and 686,828 distance-bytes. Cost = bytes_read + 100 × dist_bytes / 256 = 877,872 + 100 × 686,828 / 256 = 1,146,164.19 cost units. The read bars below are the reported file-level breakdown.",
+    factTitle:"Count both I/O and scoring",
+    factCopy:"bytes_read counts bytes fetched. dist_bytes sums the representation sizes used in similarity calculations; 100/256 converts that compute work into byte-equivalent cost.",
+    calcs:[
+      ["Stage-1 comparison","12 B × 100 / 256","4.6875 units"],
+      ["Stage-2 comparison","18 B × 100 / 256","7.03125 units"],
+      ["Full-vector comparison","256 B × 100 / 256","100 units"]
+    ],
+    visual:drawCost
+  }
+];
+
+function clearTimers() {
+  if (assignmentTimer !== null) clearInterval(assignmentTimer);
+  if (labelTimer !== null) clearTimeout(labelTimer);
+  assignmentTimer = null;
+  labelTimer = null;
+}
+function stopPlaying() {
+  if (intervalId !== null) clearInterval(intervalId);
+  intervalId = null;
+  playButton.textContent = "▶ Play";
+  playButton.setAttribute("aria-pressed","false");
+}
+function renderLegend(entries) {
+  const legend=document.querySelector("#legend");
+  legend.replaceChildren();
+  (entries||[]).forEach(([color,label])=>{
+    const item=document.createElement("span");
+    const swatch=document.createElement("i");
+    swatch.className="swatch";
+    swatch.style.background=color;
+    item.append(swatch,document.createTextNode(label));
+    legend.appendChild(item);
+  });
+}
+function render(index) {
+  clearTimers();
+  current=Math.max(0,Math.min(steps.length-1,index));
+  const step=steps[current];
+  drawing.replaceChildren();
+  step.visual();
+  document.querySelector("#stage-title").textContent=step.stageTitle||step.title;
+  document.querySelector("#stage-subtitle").textContent=step.subtitle||"Illustrative 2-D animation; real system operates on 64-D vectors.";
+  document.querySelector("#phase").textContent=step.phase;
+  document.querySelector("#title").textContent=step.title;
+  document.querySelector("#description").textContent=step.description;
+  document.querySelector("#fact-title").textContent=step.factTitle;
+  document.querySelector("#fact-copy").textContent=step.factCopy;
+  const calcs=document.querySelector("#calcs");
+  calcs.replaceChildren();
+  (step.calcs||[]).forEach(([label,formula,value])=>{
+    const card=document.createElement("div");
+    card.className="calc";
+    const small=document.createElement("small");
+    small.textContent=label;
+    const formulaText=document.createElement("small");
+    formulaText.textContent=formula;
+    const result=document.createElement("strong");
+    result.textContent=value;
+    card.append(small,formulaText,result);
+    calcs.appendChild(card);
+  });
+  renderLegend(step.legend);
+  navButtons.forEach((button,i)=>i===current?button.setAttribute("aria-current","step"):button.removeAttribute("aria-current"));
+  document.querySelector("#readout").textContent=`Step ${current+1} of ${steps.length}`;
+  backButton.disabled=current===0;
+  nextButton.disabled=current===steps.length-1;
+}
+
+function drawInitial() {
+  const cx=400,cy=251,r=172;
+  el("circle",{cx,cy,r,fill:"#fff",stroke:"#d7dfeb","stroke-width":1.5});
+  txt(38,42,"Sample of 36 unit vectors · three initial seed centroids","s-title");
+  pointData.forEach(p=>{
+    const x=cx+p.x*r,y=cy-p.y*r;
+    circle(x,y,5,"#b8c2d1",{class:"point"});
+  });
+  centroids.forEach((c,i)=>{
+    const x=cx+c[0]*r,y=cy-c[1]*r;
+    el("path",{d:`M${x} ${y-11} L${x+11} ${y} L${x} ${y+11} L${x-11} ${y} Z`,fill:"#fff",stroke:palette[i],"stroke-width":3,class:"centroid"});
+    txt(x+12,y-11,`seed ${i+1}`,"s-small");
+  });
+  txt(650,120,"Real build scale","s-title");
+  txt(650,151,"20,000,000 vectors","s-body");
+  txt(650,177,"64 float32 dimensions each","s-body");
+  txt(650,218,"13,333 learned centroids","s-body");
+  txt(650,244,"trained on a sample","s-body");
+  rect(635,286,320,91,"#eaf0ff","#cbd7f5",9);
+  txt(653,313,"The toy starts with 3 seeds.","s-body");
+  txt(653,337,"The submitted build starts with 13,333.","s-body");
+  txt(653,359,"Only the scale is reduced for visibility.","s-small");
+  renderLegend([[ "#b8c2d1","unassigned sample point"],[palette[0],"centroid seed 1"],[palette[1],"centroid seed 2"],[palette[2],"centroid seed 3"]]);
+}
+function drawAssignment() {
+  labels=Array(pointData.length).fill(-1);
+  drawClusterCanvas();
+  txt(37,42,"Assign each sample point to its nearest centroid (largest cosine)","s-title");
+  const focus=pointData[19];
+  const scores=centroids.map(c=>dotScore([focus.x,focus.y],c));
+  const best=scores.indexOf(Math.max(...scores));
+  rect(655,77,310,280,"#fff","#d7dfeb",11);
+  txt(676,108,`Current point x${String(focus.id).padStart(2,"0")}`,"s-title");
+  txt(676,139,`x = (${focus.x.toFixed(3)}, ${focus.y.toFixed(3)})`,"s-mono");
+  scores.forEach((score,i)=>{
+    const y=180+i*48;
+    txt(676,y,`x · c${i+1} = ${score.toFixed(3)}`,"s-body");
+    const width=Math.max(2,score*155);
+    rect(790,y-16,width,11,i===best?palette[i]:"#cbd4e1","none",5);
+  });
+  txt(676,334,`Best score → cluster ${best+1}`,"s-body",drawing,{"font-weight":"750",fill:palette[best]});
+  const points=[...drawing.querySelectorAll(".assign-point")];
+  let index=0;
+  assignmentTimer=setInterval(()=>{
+    if(index>=points.length){clearInterval(assignmentTimer);assignmentTimer=null;return;}
+    const p=points[index];
+    const label=firstLabels[Number(p.dataset.id)];
+    p.setAttribute("fill",palette[label]);
+    p.setAttribute("opacity","0.9");
+    p.setAttribute("r","6");
+    index+=1;
+  },75);
+}
+function drawClusterCanvas(centers=centroids) {
+  const cx=350,cy=262,r=175;
+  el("circle",{cx,cy,r,fill:"#fff",stroke:"#d7dfeb","stroke-width":1.5});
+  pointData.forEach((p,i)=>{
+    const label=labels[i];
+    const fill=label<0?"#b8c2d1":palette[label];
+    circle(cx+p.x*r,cy-p.y*r,5.5,fill,{class:"point assign-point", "data-id":p.id, opacity:label<0?.42:.85});
+  });
+  centers.forEach((c,i)=>{
+    const x=cx+c[0]*r,y=cy-c[1]*r;
+    el("path",{d:`M${x} ${y-11} L${x+11} ${y} L${x} ${y+11} L${x-11} ${y} Z`,fill:"#fff",stroke:palette[i],"stroke-width":3,class:"centroid"});
+    txt(x+11,y-10,`c${i+1}`,"s-small");
+  });
+}
+function drawUpdate() {
+  labels=firstLabels.slice();
+  drawClusterCanvas();
+  txt(37,42,"Group means pull the centroids toward their assigned members","s-title");
+  const cx=350,cy=262,r=175;
+  centroids.forEach((old,i)=>{
+    const [ox,oy]=[cx+old[0]*r,cy-old[1]*r];
+    const [nx,ny]=[cx+updatedCentroids[i][0]*r,cy-updatedCentroids[i][1]*r];
+    ln(ox,oy,nx,ny,palette[i],2,{"stroke-dasharray":"4 4","marker-end":"url(#arrow)"});
+    circle(ox,oy,12,"none",{stroke:palette[i],"stroke-width":1.5,"stroke-dasharray":"3 3"});
+    el("path",{d:`M${nx} ${ny-11} L${nx+11} ${ny} L${nx} ${ny+11} L${nx-11} ${ny} Z`,fill:"#fff",stroke:palette[i],"stroke-width":3,class:"centroid"});
+  });
+  rect(655,85,310,268,"#fff","#d7dfeb",11);
+  txt(676,116,"Example update · cluster 1","s-title");
+  const memberVectors=pointData.filter((_,i)=>firstLabels[i]===0);
+  txt(676,152,`members = ${memberVectors.length} sample vectors`,"s-body");
+  txt(676,184,"mean = (Σx / n)","s-mono");
+  const sum=memberVectors.reduce((a,p)=>[a[0]+p.x,a[1]+p.y],[0,0]);
+  const mean=[sum[0]/memberVectors.length,sum[1]/memberVectors.length];
+  txt(676,213,`sum = (${sum[0].toFixed(2)}, ${sum[1].toFixed(2)})`,"s-mono");
+  txt(676,239,`mean = (${mean[0].toFixed(3)}, ${mean[1].toFixed(3)})`,"s-mono");
+  txt(676,276,`normalize(mean) → c₁ = (${updatedCentroids[0][0].toFixed(3)}, ${updatedCentroids[0][1].toFixed(3)})`,"s-small");
+  txt(676,316,"The new center is a unit vector.","s-small");
+  renderLegend(palette.map((c,i)=>[c,`cluster ${i+1}`]).concat([["#172033","updated centroid"]]));
+}
+function drawRepeat() {
+  labels=settledLabels.slice();
+  drawClusterCanvas(updatedCentroids);
+  txt(37,42,"Another assignment pass with updated centroids","s-title");
+  const changed=settledLabels.filter((label,i)=>label!==firstLabels[i]).length;
+  rect(655,88,310,248,"#fff","#d7dfeb",11);
+  txt(677,120,"Round 2 check","s-title");
+  counts.forEach((count,i)=>txt(677,157+i*32,`cluster ${i+1}: ${count} members`,"s-body"));
+  txt(677,273,`${changed} / ${pointData.length} assignments changed`,"s-body");
+  txt(677,303,changed===0?"Memberships are stable in this toy.":"New memberships trigger another mean update.","s-small");
+  renderLegend(palette.map((c,i)=>[c,`assigned to cluster ${i+1}`]));
+}
+function drawOrdering() {
+  const center=[480,247],r=155;
+  const pts=updatedCentroids.map(c=>[center[0]+c[0]*r,center[1]-c[1]*r]);
+  txt(34,39,"At each hop: choose the unused centroid with the highest dot product","s-title");
+  const routePath=route.map((idx,i)=>`${i?"L":"M"} ${pts[idx][0]} ${pts[idx][1]}`).join(" ");
+  el("path",{d:routePath,fill:"none",stroke:colors.blue,"stroke-width":4,"marker-end":"url(#blue-arrow)",class:"route"});
+  pts.forEach(([x,y],i)=>{
+    circle(x,y,12,palette[i],{stroke:"#fff","stroke-width":3});
+    txt(x-4,y+4,String(i+1),"s-small",drawing,{fill:"#fff","font-weight":"800"});
+    txt(x+12,y-10,`c${i+1}`,"s-small");
+  });
+  rect(690,58,279,365,"#fff","#d7dfeb",11);
+  txt(710,86,"Greedy choices","s-title");
+  let y=119;
+  route.forEach((from,position)=>{
+    if(position===route.length-1)return;
+    const next=route[position+1];
+    txt(710,y,`Hop ${position+1}: from c${from+1}`,"s-body");
+    y+=20;
+    updatedCentroids.forEach((candidate,j)=>{
+      if(route.slice(0,position+1).includes(j))return;
+      const score=dotScore(updatedCentroids[from],updatedCentroids[j]);
+      txt(722,y,`c${j+1}: dot = ${score.toFixed(3)}${j===next?"  ← choose":""}`,"s-small",drawing,{fill:j===next?palette[j]:"#596579","font-weight":j===next?"750":"400"});
+      y+=18;
+    });
+    y+=10;
+  });
+  const first=route[0];
+  txt(39,454,`Start: c${first+1} is most aligned with mean centroid direction · Route: ${route.map(i=>`c${i+1}`).join(" → ")}`,"s-small");
+  renderLegend([[colors.blue,"greedy route"],["#fff","cluster centroid"]]);
+}
+function drawPermutation() {
+  txt(34,39,"Sort by cluster route position; rows from one cluster become a contiguous run","s-title");
+  const before=pointData.map((point,i)=>({
+    label:settledLabels[i],
+    id:i,
+    score:dotScore([point.x,point.y],updatedCentroids[settledLabels[i]])
+  }))
+    .sort((a,b)=>(a.id%12)-(b.id%12)||Math.floor(a.id/12)-Math.floor(b.id/12));
+  const after=before.slice().sort((a,b)=>route.indexOf(a.label)-route.indexOf(b.label)||b.score-a.score);
+  txt(48,94,"Before: cluster labels mixed in source order","s-body");
+  before.forEach((item,i)=>{
+    rect(49+i*24,111,18,24,palette[item.label],"#fff",3,{opacity:.78});
+  });
+  txt(48,178,"After: cluster runs follow greedy centroid route","s-body");
+  txt(48,190,"Within each run: primary cosine score, highest first","s-small");
+  after.forEach((item,i)=>{
+    rect(49+i*24,211,18,24,palette[item.label],"#fff",3,{opacity:.9});
+  });
+  let x=50;
+  let internalStart=0;
+  route.forEach((label,i)=>{
+    const n=after.filter(item=>item.label===label).length;
+    const width=n*24;
+    rect(x,261,width-3,51,`${palette[label]}18`,palette[label],5);
+    txt(x+6,283,`cluster ${label+1}`,"s-small");
+    txt(x+6,301,`internal IDs ${internalStart}…${internalStart+n-1}`,"s-tiny");
+    x+=width;
+    internalStart+=n;
+  });
+  rect(49,334,905,87,"#fff","#d7dfeb",9);
+  txt(67,360,"perm.bin","s-title");
+  txt(67,386,"internal ID","s-small");
+  txt(263,386,"0","s-mono");
+  txt(340,386,"1","s-mono");
+  txt(417,386,"2","s-mono");
+  txt(494,386,"…","s-mono");
+  ln(205,378,665,378,colors.amber,2,{"marker-end":"url(#amber-arrow)"});
+  txt(683,386,"original database row ID","s-small");
+  txt(683,408,"e.g. 7821 · 93 · 4510 · …","s-mono");
+  renderLegend(palette.map((c,i)=>[c,`cluster ${i+1}`]).concat([[colors.amber,"ID mapping"]]));
+}
+function drawRouting() {
+  txt(32,40,"A compact query embedding is routed through L1 to seed the full graph","s-title");
+  rect(32,87,188,140,"#fff","#d7dfeb",10);
+  txt(50,115,"Query q","s-title");
+  txt(50,146,"64 float32 values","s-body");
+  txt(50,171,"subtract µ → normalize","s-small");
+  txt(50,194,"2-round RHT → byte LUTs","s-small");
+  const nodes=[[360,137],[460,105],[560,153],[406,226],[518,241],[620,220],[700,130]];
+  [[0,1],[1,2],[0,3],[3,4],[4,2],[4,5],[2,6],[5,6]].forEach(([a,b])=>ln(nodes[a][0],nodes[a][1],nodes[b][0],nodes[b][1],"#bbc6d5",2));
+  [[0,1],[1,2],[2,6]].forEach(([a,b])=>ln(nodes[a][0],nodes[a][1],nodes[b][0],nodes[b][1],colors.blue,3,{class:"dash","marker-end":"url(#blue-arrow)"}));
+  nodes.forEach(([x,y],i)=>circle(x,y, i===0||i===2||i===6?10:7,i===0||i===2||i===6?colors.amber:colors.blue,{stroke:"#fff","stroke-width":2}));
+  txt(340,278,"L1: 13,333 medoids · degree 12 · inline 12 B codes","s-small");
+  const seeds=[nodes[0],nodes[2],nodes[6]];
+  seeds.forEach((p,i)=>{
+    ln(p[0],p[1]+13,815+i*42,358,colors.green,2,{"marker-end":"url(#arrow)"});
+    circle(815+i*42,373,13,colors.green);
+    txt(810+i*42,377,String(i+1),"s-small",drawing,{fill:"#fff","font-weight":"800"});
+  });
+  txt(775,423,"top 3 unique Layer-0 seeds","s-small");
+  rect(32,326,246,94,"#eaf0ff","#ccd8f4",9);
+  txt(50,352,"Per-query setup","s-body");
+  txt(50,376,"meta.bin = 372 B; create LUTs","s-small");
+  txt(50,398,"No cross-query index cache","s-small");
+  renderLegend([[colors.blue,"L1 navigation"],[colors.amber,"walk / candidate medoid"],[colors.green,"Layer-0 seeds"]]);
+}
+function drawSearch() {
+  txt(34,39,"Beam search expands frontier nodes; a bound gates expensive refinement","s-title");
+  const pts=[[120,145],[238,101],[348,157],[457,108],[568,167],[677,111],[787,162],[892,112],[253,283],[407,305],[574,288],[751,301]];
+  [[0,1],[0,2],[1,2],[2,3],[2,8],[3,4],[3,5],[4,5],[4,9],[4,10],[5,6],[5,10],[6,7],[6,11],[8,9],[9,10],[10,11]].forEach(([a,b])=>ln(pts[a][0],pts[a][1],pts[b][0],pts[b][1],"#c0cad8",1.5));
+  [[0,1],[1,2],[2,3],[3,4],[4,9],[4,10]].forEach(([a,b])=>ln(pts[a][0],pts[a][1],pts[b][0],pts[b][1],colors.blue,3,{class:"dash","marker-end":"url(#blue-arrow)"}));
+  pts.forEach(([x,y],i)=>{
+    const color=i===0?colors.amber:(i===4||i===9?colors.purple:colors.blue);
+    circle(x,y,i===0?10:7,color,{stroke:"#fff","stroke-width":2,class:i===4?"pulse":""});
+    if(i===4||i===9)txt(x+9,y-9,"refine","s-tiny");
+  });
+  rect(42,365,277,73,"#eaf0ff","#cbd7f5",9);
+  txt(60,390,"Read adjacency: core = 125 B/node","s-small");
+  txt(60,415,"+25 B/node when k_eff ≥ 1100","s-small");
+  rect(360,365,277,73,"#fff","#d7dfeb",9);
+  txt(378,390,"Score new node with Stage 1","s-small");
+  txt(378,415,"12 B read · error-bound upper score","s-small");
+  rect(678,365,277,73,"#f7f1fc","#dfd2ed",9);
+  txt(696,390,"If it may beat threshold: Stage 2","s-small");
+  txt(696,415,"read 18 B · refine candidate score","s-small");
+  txt(365,462,"ABS stop after minimum expansions: frontier distance > d₁₀ × (1 + γ)","s-small");
+  renderLegend([[colors.blue,"expanded / frontier graph"],[colors.purple,"passed gate; Stage-2 read"],[colors.amber,"query seed"],["#c0cad8","other graph edge"]]);
+}
+function drawRerank() {
+  txt(34,39,"Search returns a shortlist; only then read original vectors and rank exactly","s-title");
+  const steps=[
+    {x:38,w:196,title:"Shortlist",sub:"internal IDs"},
+    {x:275,w:205,title:"perm.bin",sub:"→ original row IDs"},
+    {x:520,w:205,title:"Raw DB rows",sub:"256 B / vector"},
+    {x:765,w:200,title:"Exact scores",sub:"float64 cosine"}
+  ];
+  steps.forEach((s,i)=>{
+    rect(s.x,118,s.w,196,i===3?"#e5f5ee":"#fff",i===3?"#b8ddcf":"#d7dfeb",11);
+    txt(s.x+16,152,s.title,"s-title");
+    txt(s.x+16,178,s.sub,"s-small");
+    for(let j=0;j<4;j++){
+      const yy=207+j*23;
+      rect(s.x+16,yy,s.w-32,16,i===0?colors.blue:(i===3?colors.green:"#edf1f7"),"none",4,{opacity:.8});
+      txt(s.x+23,yy+12,i===0?`id ${j*11+23}`:(i===1?`row ${[7821,93,4510,17702][j]}`:(i===2?"64 float32 values":`score ${(.97-j*.04).toFixed(2)}`)),"s-tiny",drawing,{fill:i===0||i===3?"#fff":"#596579"});
+    }
+    if(i<steps.length-1)ln(s.x+s.w+5,213,steps[i+1].x-10,213,"#66748a",2,{"marker-end":"url(#arrow)"});
+  });
+  rect(39,354,925,65,"#fff4dc","#ead39e",9);
+  txt(57,381,"Sort by descending exact score; ties → lowest original row ID; return top 10.","s-body");
+  txt(57,402,"Reranking cannot recover a true neighbor the graph did not put in the shortlist.","s-small");
+  renderLegend([[colors.blue,"internal candidate ID"],["#edf1f7","original row / vector"],[colors.green,"exact scoring"]]);
+}
+function drawCost() {
+  txt(34,38,"Measured k = 1250 example · every read and scoring operation contributes","s-title");
+  const x0=45, y0=95, maxW=585, total=measuredBytes;
+  let y=y0;
+  readBreakdown.forEach((item,i)=>{
+    const width=maxW*item.value/total;
+    txt(x0,y+13,item.label,"s-small");
+    rect(225,y,width,18,item.color,"none",5,{class:"draw-in",style:`animation-delay:${i*90}ms`});
+    txt(237+width,y+13,`${item.value.toLocaleString()} B`,"s-mono");
+    y+=39;
+  });
+  txt(225, y+5,`Σ bytes_read = ${measuredBytes.toLocaleString()} B`,"s-title");
+  rect(45,337,590,70,"#eaf0ff","#cbd7f5",9);
+  txt(63,363,`dist_bytes = ${measuredDistBytes.toLocaleString()} B`,"s-mono");
+  txt(63,387,`compute cost = 100 × ${measuredDistBytes.toLocaleString()} / 256 = ${computationCost.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}`,"s-mono");
+
+  rect(676,77,289,341,"#18243a","#18243a",12);
+  txt(699,111,"COST FORMULA","s-small",drawing,{fill:"#9db5ff","font-weight":"800"});
+  txt(699,148,"bytes_read","s-body",drawing,{fill:"#fff","font-weight":"700"});
+  txt(699,170,`= ${measuredBytes.toLocaleString()}`,"s-mono",drawing,{fill:"#d0d8e6"});
+  txt(699,203,"+ 100 × dist_bytes / 256","s-body",drawing,{fill:"#fff","font-weight":"700"});
+  txt(699,226,`= 100 × ${measuredDistBytes.toLocaleString()} / 256`,"s-mono",drawing,{fill:"#d0d8e6"});
+  txt(699,249,`= ${computationCost.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}`,"s-mono",drawing,{fill:"#d0d8e6"});
+  ln(699,271,934,271,"#52617b",1);
+  txt(699,304,"TOTAL COST","s-small",drawing,{fill:"#9db5ff","font-weight":"800"});
+  txt(699,340,totalCost.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}),"s-title",drawing,{fill:"#fff"});
+  txt(699,377,"cost units for this measured","s-small",drawing,{fill:"#d0d8e6"});
+  txt(699,394,"counter example (not a mean)","s-small",drawing,{fill:"#d0d8e6"});
+  renderLegend(readBreakdown.map(item=>[item.color,`${item.label}: ${item.value.toLocaleString()} B`]));
+}
+
+backButton.addEventListener("click",()=>{stopPlaying();render(current-1);});
+nextButton.addEventListener("click",()=>{stopPlaying();render(current+1);});
+replayButton.addEventListener("click",()=>{stopPlaying();render(current);});
+playButton.addEventListener("click",()=>{
+  if(intervalId!==null){stopPlaying();return;}
+  if(current===steps.length-1)render(0);
+  playButton.textContent="⏸ Pause";
+  playButton.setAttribute("aria-pressed","true");
+  intervalId=setInterval(()=>{
+    if(current===steps.length-1){stopPlaying();return;}
+    render(current+1);
+    if(current===steps.length-1)stopPlaying();
+  },4700);
+});
+navButtons.forEach(button=>button.addEventListener("click",()=>{stopPlaying();render(Number(button.dataset.step));}));
+document.addEventListener("keydown",event=>{
+  if(event.altKey||event.ctrlKey||event.metaKey||event.target instanceof HTMLButtonElement)return;
+  if(event.key==="ArrowRight"){stopPlaying();render(current+1);}
+  if(event.key==="ArrowLeft"){stopPlaying();render(current-1);}
+});
+render(0);
+</script>
+</body>
+</html>
