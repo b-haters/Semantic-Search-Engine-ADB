@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Visual diagrams of the semantic search index and query workflow.">
+  <title>Semantic Search — Visual Walkthrough</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172033;
+      --muted: #596579;
+      --paper: #f3f6fa;
+      --panel: #fff;
+      --line: #d7dfeb;
+      --blue: #315dcc;
+      --blue-soft: #eaf0ff;
+      --green: #15765e;
+      --green-soft: #e5f5ee;
+      --amber: #ab6812;
+      --amber-soft: #fff4dc;
+      --purple: #8056b3;
+      --teal: #27859a;
+      --coral: #cf684c;
+      --shadow: 0 12px 32px rgb(34 49 75 / 8%);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); line-height: 1.5; }
+    button { font: inherit; }
+    .page { width: min(1120px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 42px; }
+    .topline { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .eyebrow { color: var(--blue); font-size: .75rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    .backlink { color: var(--blue); font-size: .88rem; font-weight: 700; text-decoration: none; }
+    .backlink:hover { text-decoration: underline; }
+    h1 { margin: 9px 0 7px; font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -.045em; line-height: 1.08; }
+    .lede { max-width: 780px; margin: 0; color: var(--muted); }
+    .note { margin: 15px 0 20px; padding: 10px 13px; border-left: 4px solid var(--amber); border-radius: 0 9px 9px 0; background: var(--amber-soft); color: #614314; font-size: .9rem; }
+
+    .stepnav { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; margin: 18px 0 12px; }
+    .stepnav button { min-height: 42px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); color: var(--muted); cursor: pointer; font-size: .78rem; font-weight: 720; line-height: 1.2; }
+    .stepnav button[aria-current="step"] { border-color: var(--blue); background: var(--blue-soft); color: #24479f; }
+    .stepnav button:focus-visible, .controls button:focus-visible, .cluster-choice:focus-visible { outline: 3px solid #91aaff; outline-offset: 2px; }
+    .toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .toolbar button { min-height: 40px; padding: 7px 13px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); color: var(--ink); cursor: pointer; font-weight: 680; }
+    .toolbar .primary { border-color: var(--blue); background: var(--blue); color: #fff; }
+    .toolbar button:disabled { cursor: not-allowed; opacity: .48; }
+    #readout { margin-left: auto; color: var(--muted); font-size: .86rem; font-variant-numeric: tabular-nums; }
+
+    .diagram-card { overflow: hidden; border: 1px solid var(--line); border-radius: 15px; background: var(--panel); box-shadow: var(--shadow); }
+    .diagram-head { display: flex; justify-content: space-between; gap: 12px; padding: 13px 17px 9px; }
+    .diagram-head strong { font-size: .93rem; }
+    .diagram-head span { color: var(--muted); font-size: .79rem; }
+    svg { display: block; width: 100%; height: auto; min-height: 280px; background: #f9fbfe; }
+    .details { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(220px, .7fr); gap: 13px; margin-top: 14px; }
+    .info, .takeaway { padding: 18px 19px; border: 1px solid var(--line); border-radius: 13px; background: var(--panel); box-shadow: var(--shadow); }
+    .kicker { color: var(--blue); font-size: .72rem; font-weight: 820; letter-spacing: .1em; text-transform: uppercase; }
+    h2 { margin: 5px 0 7px; font-size: 1.35rem; letter-spacing: -.025em; }
+    .info p, .takeaway p { margin: 0; color: var(--muted); }
+    .takeaway { background: #18243a; color: #fff; }
+    .takeaway .kicker { color: #9db5ff; }
+    .takeaway strong { display: block; margin: 7px 0; font-size: 1.17rem; line-height: 1.25; }
+    .takeaway p { color: #d0d8e6; font-size: .88rem; }
+    .legend { display: flex; flex-wrap: wrap; gap: 7px 15px; padding: 0 17px 14px; color: var(--muted); font-size: .76rem; }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch { width: 11px; height: 11px; border-radius: 50%; background: var(--blue); }
+    .swatch.centroid { border: 2px solid #1c273a; border-radius: 0; background: #fff; transform: rotate(45deg) scale(.8); }
+    .swatch.local { height: 3px; border-radius: 0; }
+    .swatch.highway { height: 3px; border-radius: 0; background: var(--amber); }
+    .swatch.extension { height: 3px; border-radius: 0; background: var(--purple); }
+    .hint { margin: 10px 0 0; color: var(--muted); font-size: .77rem; text-align: right; }
+
+    svg text { fill: var(--ink); font-family: inherit; }
+    .s-label { font-size: 16px; font-weight: 760; }
+    .s-small { fill: var(--muted); font-size: 12px; }
+    .s-tiny { fill: var(--muted); font-size: 10px; }
+    .s-mono { fill: #46536a; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
+    .enter { animation: enter .6s cubic-bezier(.2,.7,.25,1) both; }
+    .pulse { transform-box: fill-box; transform-origin: center; animation: pulse 1.7s ease-in-out infinite; }
+    .route-draw { stroke-dasharray: 1200; stroke-dashoffset: 1200; animation: draw 1.2s ease-out forwards; }
+    .flow-dash { stroke-dasharray: 7 6; animation: dash 1.3s linear infinite; }
+    .chosen { filter: drop-shadow(0 0 5px rgb(49 93 204 / 40%)); }
+    .cluster-choice { cursor: pointer; }
+    .cluster-choice:focus { outline: none; }
+    .cluster-choice:focus .cluster-outline { stroke-width: 4; }
+    .cluster-outline { transition: stroke-width .2s, fill-opacity .2s; }
+    .cluster-choice:hover .cluster-outline { fill-opacity: .18; }
+    @keyframes enter { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes pulse { 50% { transform: scale(1.13); } }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+    @keyframes dash { to { stroke-dashoffset: -26; } }
+    @media (max-width: 700px) {
+      .page { width: min(100% - 22px, 560px); padding-top: 20px; }
+      .topline { align-items: flex-start; flex-direction: column; }
+      .stepnav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .details { grid-template-columns: 1fr; }
+      .diagram-head { flex-direction: column; gap: 2px; }
+      svg { min-height: 210px; }
+      .hint { text-align: left; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div class="topline">
+        <div class="eyebrow">Semantic search · visual walkthrough</div>
+        <a class="backlink" href="deep-dive.html">Open the animated technical deep dive →</a>
+      </div>
+      <h1>What the index looks like inside</h1>
+      <p class="lede">Step through the data and see how raw vectors become clusters, an ordered disk layout, a navigation graph, compact codes, and finally a search path.</p>
+      <p class="note"><strong>Diagram note:</strong> point locations, sample IDs, and route lines below are teaching illustrations, not the actual 64-D dataset or its measured cluster geometry. The counts and file sizes are from the design document.</p>
+    </header>
+
+    <nav class="stepnav" aria-label="Visual walkthrough steps">
+      <button type="button" data-step="0">1 · Vectors</button>
+      <button type="button" data-step="1">2 · Clusters</button>
+      <button type="button" data-step="2">3 · Disk order</button>
+      <button type="button" data-step="3">4 · Graph</button>
+      <button type="button" data-step="4">5 · Codes</button>
+      <button type="button" data-step="5">6 · Query path</button>
+    </nav>
+    <div class="toolbar controls" aria-label="Animation controls">
+      <button id="back" type="button">← Back</button>
+      <button id="next" class="primary" type="button">Next →</button>
+      <button id="play" type="button" aria-pressed="false">▶ Play</button>
+      <span id="readout" aria-live="polite"></span>
+    </div>
+
+    <section class="diagram-card" aria-label="Animated diagram">
+      <div class="diagram-head">
+        <strong id="diagram-title"></strong>
+        <span id="diagram-subtitle"></span>
+      </div>
+      <svg id="scene" viewBox="0 0 1000 500" role="img" aria-labelledby="diagram-title diagram-subtitle">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M0 0 L10 5 L0 10 z" fill="#66748a"></path>
+          </marker>
+          <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M0 0 L10 5 L0 10 z" fill="#315dcc"></path>
+          </marker>
+        </defs>
+        <g id="drawing"></g>
+      </svg>
+      <div class="legend" id="legend"></div>
+    </section>
+
+    <section class="details" aria-live="polite" aria-atomic="true">
+      <article class="info">
+        <div class="kicker" id="phase"></div>
+        <h2 id="title"></h2>
+        <p id="description"></p>
+      </article>
+      <aside class="takeaway">
+        <div class="kicker">What to notice</div>
+        <strong id="fact-title"></strong>
+        <p id="fact-copy"></p>
+      </aside>
+    </section>
+    <p class="hint">Use the buttons, keyboard arrows, or click a step. On the cluster view, click a cluster to inspect its example members.</p>
+  </main>
+  <script src="visuals.js"></script>
+</body>
+</html>
